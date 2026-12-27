@@ -1,0 +1,68 @@
+{
+  "menuVisible": "VISIBLE",
+  "showNutrition": true,
+  "showIngredients": true,
+  "deliveryMenuMeal": [
+    {
+      "deliveryMealId": 3000001,
+      "amount": 1,
+      "mealName": "Śniadanie",
+      "mealPriority": 1,
+      "menuMealId": null,
+      "menuMealName": null,
+      "dietCaloriesMealId": 5000001,
+      "nutrition": null,
+      "addedByUser": false,
+      "switchable": true
+    },
+    {
+      "deliveryMealId": 3000002,
+      "amount": 1,
+      "mealName": "2 Śniadanie",
+      "mealPriority": 2,
+      "menuMealId": null,
+      "menuMealName": null,
+      "dietCaloriesMealId": 5000002,
+      "nutrition": null,
+      "addedByUser": false,
+      "switchable": true
+    },
+    {
+      "deliveryMealId": 3000003,
+      "amount": 1,
+      "mealName": "Obiad",
+      "mealPriority": 3,
+      "menuMealId": null,
+      "menuMealName": null,
+      "dietCaloriesMealId": 5000003,
+      "nutrition": null,
+      "addedByUser": false,
+      "switchable": true
+    },
+    {
+      "deliveryMealId": 3000004,
+      "amount": 1,
+      "mealName": "Podwieczorek",
+      "mealPriority": 4,
+      "menuMealId": null,
+      "menuMealName": null,
+      "dietCaloriesMealId": 5000004,
+      "nutrition": null,
+      "addedByUser": false,
+      "switchable": true
+    },
+    {
+      "deliveryMealId": 3000005,
+      "amount": 1,
+      "mealName": "Kolacja",
+      "mealPriority": 5,
+      "menuMealId": null,
+      "menuMealName": null,
+      "dietCaloriesMealId": 5000005,
+      "nutrition": null,
+      "addedByUser": false,
+      "switchable": true
+    }
+  ],
+  "possibleSideOrders": []
+}

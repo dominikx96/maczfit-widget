@@ -1,0 +1,12 @@
+{
+  "name": "makro-dla-maczfit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rozszerzenie przeglądarki: podsumowanie makroskładników dnia na stronie Moje diety w Maczfit",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\""
+  },
+  "devDependencies": {
+    "jsdom": "^25"
+  }
+}

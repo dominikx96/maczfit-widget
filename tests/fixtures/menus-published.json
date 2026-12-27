@@ -1,0 +1,123 @@
+{
+  "menuVisible": "VISIBLE",
+  "showNutrition": true,
+  "showIngredients": true,
+  "deliveryMenuMeal": [
+    {
+      "deliveryMealId": 3000001,
+      "amount": 1,
+      "mealName": "Śniadanie",
+      "mealPriority": 1,
+      "menuMealId": 4000001,
+      "menuMealName": "Bułki proteinowe z szarpaną wołowiną",
+      "dietCaloriesMealId": 5000001,
+      "nutrition": {
+        "weight": 316,
+        "calories": 574.22,
+        "fat": 26.25,
+        "protein": 54.74,
+        "carbohydrate": 23.05,
+        "dietaryFiber": 3.5,
+        "sugar": 6.1,
+        "salt": null,
+        "saturatedFattyAcids": 4.2,
+        "caloriesText": "574 kcal"
+      },
+      "addedByUser": false,
+      "switchable": true
+    },
+    {
+      "deliveryMealId": 3000002,
+      "amount": 1,
+      "mealName": "2 Śniadanie",
+      "mealPriority": 2,
+      "menuMealId": 4000002,
+      "menuMealName": "Sałatka z burakiem, pomarańczą i kozim serem",
+      "dietCaloriesMealId": 5000002,
+      "nutrition": {
+        "weight": 287,
+        "calories": 376.42,
+        "fat": 23.79,
+        "protein": 12.09,
+        "carbohydrate": 28.54,
+        "dietaryFiber": 3.5,
+        "sugar": 6.1,
+        "salt": null,
+        "saturatedFattyAcids": 4.2,
+        "caloriesText": "376 kcal"
+      },
+      "addedByUser": false,
+      "switchable": true
+    },
+    {
+      "deliveryMealId": 3000003,
+      "amount": 1,
+      "mealName": "Obiad",
+      "mealPriority": 3,
+      "menuMealId": 4000003,
+      "menuMealName": "Kurczak w sosie szpinakowym z suszonymi pomidorami",
+      "dietCaloriesMealId": 5000003,
+      "nutrition": {
+        "weight": 558,
+        "calories": 750.51,
+        "fat": 26.44,
+        "protein": 52.37,
+        "carbohydrate": 72.25,
+        "dietaryFiber": 3.5,
+        "sugar": 6.1,
+        "salt": null,
+        "saturatedFattyAcids": 4.2,
+        "caloriesText": "750 kcal"
+      },
+      "addedByUser": false,
+      "switchable": true
+    },
+    {
+      "deliveryMealId": 3000004,
+      "amount": 1,
+      "mealName": "Podwieczorek",
+      "mealPriority": 4,
+      "menuMealId": 4000004,
+      "menuMealName": "Naleśnik z twarożkiem o smaku waniliowym",
+      "dietCaloriesMealId": 5000004,
+      "nutrition": {
+        "weight": 219,
+        "calories": 303.55,
+        "fat": 9.06,
+        "protein": 16.22,
+        "carbohydrate": 40.13,
+        "dietaryFiber": 3.5,
+        "sugar": 6.1,
+        "salt": null,
+        "saturatedFattyAcids": 4.2,
+        "caloriesText": "303 kcal"
+      },
+      "addedByUser": false,
+      "switchable": true
+    },
+    {
+      "deliveryMealId": 3000005,
+      "amount": 1,
+      "mealName": "Kolacja",
+      "mealPriority": 5,
+      "menuMealId": 4000005,
+      "menuMealName": "Pizza z serem pleśniowym i szpinakiem",
+      "dietCaloriesMealId": 5000005,
+      "nutrition": {
+        "weight": 315,
+        "calories": 497.86,
+        "fat": 22.95,
+        "protein": 20.45,
+        "carbohydrate": 49.16,
+        "dietaryFiber": 3.5,
+        "sugar": 6.1,
+        "salt": null,
+        "saturatedFattyAcids": 4.2,
+        "caloriesText": "497 kcal"
+      },
+      "addedByUser": false,
+      "switchable": true
+    }
+  ],
+  "possibleSideOrders": []
+}
