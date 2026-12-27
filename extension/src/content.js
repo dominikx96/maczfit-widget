@@ -1,17 +1,25 @@
 // Uruchomienie: tworzy zależności i podpina kontroler pod zmiany na stronie.
 (function (root) {
   const MM = root.MaczfitMakro;
-  try {
+
+  async function start() {
     const doc = root.document;
     const previous = doc.getElementById(MM.page.WIDGET_ID);
     if (previous) previous.remove(); // ponowne wstrzyknięcie, np. po aktualizacji rozszerzenia
 
-    const settings = { proteinGoalEnabled: false, proteinGoalGrams: null };
+    const store = MM.createStore(root.chrome.storage.local);
+    const stored = await store.load();
+    const settings = stored.settings;
+
     let controller = null;
     const widget = MM.createWidget(doc, {
       onRetry: () => controller && controller.refresh(),
+      onPositionChange: (position) => store.save({ position }),
+      onCollapseChange: (collapsed) => store.save({ collapsed }),
     });
     widget.render({ kind: 'hidden' });
+    widget.setCollapsed(stored.collapsed);
+    widget.setPosition(stored.position);
 
     controller = MM.createController({
       doc,
@@ -23,8 +31,9 @@
     });
 
     MM.page.observePage(doc, () => controller.tick());
-    controller.tick();
-  } catch (error) {
-    /* rozszerzenie nie może zepsuć strony */
+    await controller.tick();
   }
+
+  // Rozszerzenie nie może zepsuć strony: każdy błąd uruchomienia kończy się po cichu.
+  start().catch(() => {});
 })(typeof globalThis !== 'undefined' ? globalThis : this);

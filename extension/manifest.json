@@ -11,6 +11,7 @@
         "src/core.js",
         "src/api.js",
         "src/page.js",
+        "src/storage.js",
         "src/styles.js",
         "src/widget.js",
         "src/controller.js",

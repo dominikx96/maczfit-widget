@@ -38,6 +38,8 @@ test('źródła rozszerzenia nie wysyłają niczego poza odczytem z maczfit.pl',
   const sources = fs.readdirSync(path.join(extensionDir, 'src')).map((name) => fs.readFileSync(path.join(extensionDir, 'src', name), 'utf8')).join('\n');
   assert.doesNotMatch(sources, /method:\s*['"](POST|PUT|PATCH|DELETE)['"]/i);
   assert.doesNotMatch(sources, /XMLHttpRequest|sendBeacon|WebSocket|innerHTML|eval\(/);
-  const hosts = [...sources.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1]);
+  // Przestrzeń nazw SVG to identyfikator, nie adres, pod który cokolwiek jest wysyłane.
+  const withoutSvgNamespace = sources.replaceAll('http://www.w3.org/2000/svg', '');
+  const hosts = [...withoutSvgNamespace.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1]);
   assert.deepEqual([...new Set(hosts)], ['maczfit.pl']);
 });

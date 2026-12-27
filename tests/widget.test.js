@@ -148,3 +148,124 @@ test('style: wartości marki są w arkuszu', () => {
   const { widget } = setup();
   assert.equal(widget.host.shadowRoot.querySelector('style').textContent, MM.WIDGET_CSS);
 });
+
+// --- Zadanie 7: pozycja, przeciąganie, zwijanie ---
+
+function setupSized(handlers = {}) {
+  const t = setup(handlers);
+  const host = t.widget.host;
+  host.getBoundingClientRect = () => ({
+    width: 300,
+    height: 200,
+    left: host.style.left ? parseFloat(host.style.left) : 600,
+    top: host.style.top ? parseFloat(host.style.top) : 400,
+  });
+  t.widget.render(DATA);
+  const fire = (target, type, x, y) =>
+    target.dispatchEvent(new t.dom.window.MouseEvent(type, { clientX: x, clientY: y, bubbles: true, composed: true, cancelable: true }));
+  return { ...t, host, fire };
+}
+
+test('setPosition: przycina pozycję do okna 1024×768', () => {
+  const { widget, host } = setupSized();
+  widget.setPosition({ x: 5000, y: 5000 });
+  assert.equal(host.style.left, '716px');
+  assert.equal(host.style.top, '560px');
+  assert.equal(host.style.right, 'auto');
+  assert.equal(host.style.bottom, 'auto');
+});
+
+test('setPosition(null): wraca do domyślnego prawego dolnego rogu', () => {
+  const { widget, host } = setupSized();
+  widget.setPosition({ x: 100, y: 100 });
+  widget.setPosition(null);
+  for (const side of ['left', 'top', 'right', 'bottom']) assert.equal(host.style[side], '');
+});
+
+test('zmniejszenie okna przycina pozycję', () => {
+  const { widget, host, dom } = setupSized();
+  widget.setPosition({ x: 700, y: 500 });
+  assert.equal(host.style.left, '700px');
+  dom.window.innerWidth = 800;
+  dom.window.innerHeight = 600;
+  dom.window.dispatchEvent(new dom.window.Event('resize'));
+  assert.equal(host.style.left, '492px');
+  assert.equal(host.style.top, '392px');
+});
+
+test('zwijanie: ukrywa body, zostawia nagłówek, zmienia opis przycisku', () => {
+  const { widget, q } = setupSized();
+  assert.equal(q('collapse').getAttribute('aria-label'), 'Zwiń');
+  assert.equal(q('collapse').getAttribute('aria-expanded'), 'true');
+  widget.setCollapsed(true);
+  assert.equal(q('body').hidden, true);
+  assert.ok(q('header'));
+  assert.equal(q('title').textContent, 'Wtorek, 29 grudnia');
+  assert.equal(q('collapse').getAttribute('aria-label'), 'Rozwiń');
+  assert.equal(q('collapse').getAttribute('aria-expanded'), 'false');
+  widget.setCollapsed(false);
+  assert.equal(q('body').hidden, false);
+});
+
+test('kliknięcie przycisku zwijania woła onCollapseChange', () => {
+  const changes = [];
+  const { q } = setupSized({ onCollapseChange: (value) => changes.push(value) });
+  q('collapse').click();
+  assert.equal(q('body').hidden, true);
+  q('collapse').click();
+  assert.deepEqual(changes, [true, false]);
+});
+
+test('przeciąganie za nagłówek przesuwa widget i raz zgłasza pozycję końcową', () => {
+  const positions = [];
+  const { host, q, fire, dom } = setupSized({ onPositionChange: (pos) => positions.push(pos) });
+  fire(q('header'), 'pointerdown', 100, 100);
+  fire(dom.window, 'pointermove', 130, 110);
+  assert.equal(host.style.left, '630px');
+  assert.equal(host.style.top, '410px');
+  fire(dom.window, 'pointermove', 150, 130);
+  fire(dom.window, 'pointerup', 150, 130);
+  assert.equal(host.style.left, '650px');
+  assert.equal(host.style.top, '430px');
+  assert.deepEqual(positions, [{ x: 650, y: 430 }]);
+  fire(dom.window, 'pointermove', 300, 300);
+  assert.equal(host.style.left, '650px', 'po puszczeniu ruch myszy nie przesuwa widgetu');
+});
+
+test('przeciąganie nie wychodzi poza okno', () => {
+  const positions = [];
+  const { host, q, fire, dom } = setupSized({ onPositionChange: (pos) => positions.push(pos) });
+  fire(q('header'), 'pointerdown', 100, 100);
+  fire(dom.window, 'pointermove', 5000, 5000);
+  fire(dom.window, 'pointerup', 5000, 5000);
+  assert.equal(host.style.left, '716px');
+  assert.equal(host.style.top, '560px');
+  assert.deepEqual(positions, [{ x: 716, y: 560 }]);
+});
+
+test('pointerdown na przycisku w nagłówku nie zaczyna przeciągania', () => {
+  const positions = [];
+  const { host, q, fire, dom } = setupSized({ onPositionChange: (pos) => positions.push(pos) });
+  fire(q('collapse'), 'pointerdown', 100, 100);
+  fire(dom.window, 'pointermove', 200, 200);
+  fire(dom.window, 'pointerup', 200, 200);
+  assert.equal(host.style.left, '');
+  assert.deepEqual(positions, []);
+});
+
+test('kliknięcie nagłówka bez ruchu nie zgłasza pozycji', () => {
+  const positions = [];
+  const { q, fire, dom } = setupSized({ onPositionChange: (pos) => positions.push(pos) });
+  fire(q('header'), 'pointerdown', 100, 100);
+  fire(dom.window, 'pointerup', 100, 100);
+  assert.deepEqual(positions, []);
+});
+
+test('destroy odpina nasłuchiwanie zmiany rozmiaru okna', () => {
+  const { widget, host, dom } = setupSized();
+  widget.setPosition({ x: 700, y: 500 });
+  widget.destroy();
+  dom.window.innerWidth = 800;
+  dom.window.dispatchEvent(new dom.window.Event('resize'));
+  assert.equal(host.style.left, '700px');
+});
