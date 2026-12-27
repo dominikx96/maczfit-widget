@@ -284,7 +284,7 @@ Strona pokazuje nową nazwę posiłku dopiero po zapisie na serwerze, więc pobr
 
 - pozycja widgetu,
 - stan zwinięcia,
-- ustawienia: czy cel białka jest włączony i ile gramów.
+- ustawienia: czy cel białka jest włączony i ile gramów; czy cel tłuszczu jest włączony i ile procent.
 
 Danych o zamówieniu i posiłkach rozszerzenie nie zapisuje nigdzie poza pamięcią otwartej karty.
 
@@ -344,3 +344,21 @@ Autor ich nie zamawiał wprost. Każdą może odrzucić.
 7. Nazwa „Makro dla Maczfit”.
 8. Dodatki z sekcji „Dodaj dodatki” (kanapki, koktajle, shoty) są liczone tylko wtedy, gdy API zwraca je w `deliveryMenuMeal` z wartościami odżywczymi. Konto użyte do rozpoznania nie miało dodatków, więc tego nie sprawdzono.
 9. Wartości odżywcze są mnożone przez `amount`. To założenie: `nutrition` opisuje jedną porcję (waga w `nutrition.weight` odpowiada pojedynczemu daniu), ale w rozpoznaniu każdy posiłek miał `amount: 1`, więc przypadku dwóch sztuk nie zaobserwowano. Jeśli założenie jest błędne, dzień z podwójnym posiłkiem byłby zawyżony. Mnożenie jest w jednym miejscu w `core.js`, żeby dało się je łatwo poprawić.
+
+## Dodatek z 27.12.2026: cel tłuszczu i węglowodany jako reszta
+
+Prośba autora: w ustawieniach ma być drugi opcjonalny cel, tłuszcz w procentach, z własnym checkboxem. Białko jest sterowane w gramach, tłuszcz w procentach, węglowodany wyliczają się same.
+
+Ustalone przez autora:
+
+- cel tłuszczu jest podawany w procentach i ma własny checkbox,
+- węglowodanów się nie ustawia, są resztą.
+
+Decyzje wykonawcy (nie ustalane z autorem):
+
+1. Procent tłuszczu liczy się od kaloryczności diety (`diet.calories`), a gdy jej nie ma, od kalorii wybranego dnia. Cel w gramach: `kcal × procent / 100 / 9`, zaokrąglony.
+2. Cel węglowodanów pojawia się tylko wtedy, gdy włączone są oba cele. Wynosi `(kcal − białko × 4 − kcal tłuszczu) / 4`, nie mniej niż 0.
+3. Zakres procentu: liczba całkowita od 1 do 90.
+4. Cele są rysowane jako osobne wiersze pod tabelą makro (nazwa, „jest / cel g”, pasek, dopisek), w kolejności kolumn: białko, węglowodany, tłuszcz. Tabela makro pokazuje już tylko same gramy; wcześniejsze „156 / 180 g” w kolumnie białka przeniosło się do wiersza celu, bo trzy takie zapisy nie mieszczą się w 300 px.
+5. Kolory: białko bez zmian (czerwony do osiągnięcia celu, potem zielony). Tłuszcz i węglowodany: poniżej celu granatowy pasek i szary dopisek „brakuje N g”, równo w celu zielony, powyżej czerwony „N g ponad cel”.
+

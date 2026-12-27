@@ -72,16 +72,17 @@ test('buildDayView: dane, cel, braki', () => {
     carbs: { grams: 213, percent: 35 },
     fat: { grams: 108, percent: 40 },
   });
-  assert.equal(v.goal, null);
+  assert.deepEqual(v.goals, []);
   assert.equal(v.note, null);
 
   const on = core.buildDayView(published, { dietKcal: null, settings: { proteinGoalEnabled: true, proteinGoalGrams: 180 } });
-  assert.equal(on.goal.grams, 180);
-  assert.equal(on.goal.text, 'brakuje 24 g');
+  assert.deepEqual(on.goals.map((g) => g.key), ['protein']);
+  assert.equal(on.goals[0].grams, 180);
+  assert.equal(on.goals[0].text, 'brakuje 24 g');
   assert.equal(on.dietKcal, null);
 
   const noGrams = core.buildDayView(published, { dietKcal: 2500, settings: { proteinGoalEnabled: true, proteinGoalGrams: null } });
-  assert.equal(noGrams.goal, null);
+  assert.deepEqual(noGrams.goals, []);
 
   assert.deepEqual(core.buildDayView(unpublished, { dietKcal: 2500, settings: off }), { kind: 'unpublished' });
   assert.deepEqual(core.buildDayView([], { dietKcal: 2500, settings: off }), { kind: 'unpublished' });
@@ -145,4 +146,98 @@ test('clampPosition', () => {
   assert.deepEqual(core.clampPosition({ x: -50, y: -50 }, size, vp), { x: 8, y: 8 });
   assert.deepEqual(core.clampPosition({ x: 100, y: 120 }, size, vp), { x: 100, y: 120 });
   assert.deepEqual(core.clampPosition({ x: 100, y: 100 }, size, { width: 200, height: 100 }), { x: 8, y: 8 });
+});
+
+// --- Cel tłuszczu w procentach i węglowodany jako reszta ---
+
+test('validateFatPercent', () => {
+  assert.deepEqual(core.validateFatPercent('30'), { ok: true, value: 30 });
+  assert.deepEqual(core.validateFatPercent(' 30 '), { ok: true, value: 30 });
+  assert.deepEqual(core.validateFatPercent('1'), { ok: true, value: 1 });
+  assert.deepEqual(core.validateFatPercent('90'), { ok: true, value: 90 });
+  for (const bad of ['', '0', '91', '100', '30,5', '30.5', '30%', 'abc', '-5', null, undefined])
+    assert.deepEqual(core.validateFatPercent(bad), { ok: false, error: 'Wpisz liczbę całkowitą od 1 do 90' }, String(bad));
+});
+
+const BOTH = { proteinGoalEnabled: true, proteinGoalGrams: 180, fatGoalEnabled: true, fatGoalPercent: 30 };
+const goalsOf = (settings, dietKcal = 2500) => core.buildDayView(published, { dietKcal, settings }).goals;
+const byKey = (goals, key) => goals.find((goal) => goal.key === key);
+
+test('cele: białko w gramach, tłuszcz w procentach kalorii diety, węglowodany to reszta', () => {
+  const goals = goalsOf(BOTH);
+  assert.deepEqual(goals.map((g) => g.key), ['protein', 'carbs', 'fat']);
+
+  const protein = byKey(goals, 'protein');
+  assert.equal(protein.actual, 156);
+  assert.equal(protein.grams, 180);
+  assert.equal(protein.hint, null);
+  assert.equal(protein.text, 'brakuje 24 g');
+  assert.equal(protein.tone, 'warn');
+  near(protein.ratio, 0.866);
+
+  // 30% z 2500 kcal to 750 kcal, czyli 83 g tłuszczu
+  const fat = byKey(goals, 'fat');
+  assert.equal(fat.actual, 108);
+  assert.equal(fat.grams, 83);
+  assert.equal(fat.hint, '30% kalorii');
+  assert.equal(fat.text, '25 g ponad cel');
+  assert.equal(fat.tone, 'warn');
+  assert.equal(fat.ratio, 1);
+
+  // reszta: 2500 − 180·4 − 750 = 1030 kcal, czyli 258 g i 41% kalorii
+  const carbs = byKey(goals, 'carbs');
+  assert.equal(carbs.actual, 213);
+  assert.equal(carbs.grams, 258);
+  assert.equal(carbs.hint, 'reszta, 41%');
+  assert.equal(carbs.text, 'brakuje 45 g');
+  assert.equal(carbs.tone, 'neutral');
+  near(carbs.ratio, 213.13 / 258);
+});
+
+test('cele: sam tłuszcz nie daje celu węglowodanów ani białka', () => {
+  const goals = goalsOf({ proteinGoalEnabled: false, proteinGoalGrams: 180, fatGoalEnabled: true, fatGoalPercent: 30 });
+  assert.deepEqual(goals.map((g) => g.key), ['fat']);
+  assert.equal(goals[0].grams, 83);
+});
+
+test('cele: samo białko działa jak dotąd, a wyłączony lub pusty tłuszcz nic nie dodaje', () => {
+  for (const fatPart of [{ fatGoalEnabled: false, fatGoalPercent: 30 }, { fatGoalEnabled: true, fatGoalPercent: null }, {}]) {
+    const goals = goalsOf({ proteinGoalEnabled: true, proteinGoalGrams: 150, ...fatPart });
+    assert.deepEqual(goals.map((g) => g.key), ['protein']);
+    assert.equal(goals[0].text, 'cel osiągnięty, +6 g ponad cel');
+    assert.equal(goals[0].tone, 'ok');
+  }
+});
+
+test('cele: tłuszcz poniżej celu jest neutralny, równo w celu zielony', () => {
+  // 50% z 2500 kcal to 139 g
+  const under = byKey(goalsOf({ ...BOTH, fatGoalPercent: 50 }), 'fat');
+  assert.equal(under.grams, 139);
+  assert.equal(under.text, 'brakuje 31 g');
+  assert.equal(under.tone, 'neutral');
+  near(under.ratio, 108.49 / 139);
+
+  const meal = [{ amount: 1, nutrition: { calories: 1800, protein: 100, carbohydrate: 215, fat: 60 } }];
+  const exact = core.buildDayView(meal, { dietKcal: 1800, settings: { fatGoalEnabled: true, fatGoalPercent: 30 } }).goals;
+  assert.equal(exact[0].grams, 60);
+  assert.equal(exact[0].text, 'cel osiągnięty');
+  assert.equal(exact[0].tone, 'ok');
+  assert.equal(exact[0].ratio, 1);
+});
+
+test('cele: bez kaloryczności diety procent liczy się od kalorii dnia', () => {
+  // 30% z 2502,56 kcal to 83 g
+  const fat = byKey(goalsOf(BOTH, null), 'fat');
+  assert.equal(fat.grams, 83);
+  const half = byKey(goalsOf({ ...BOTH, fatGoalPercent: 50 }, null), 'fat');
+  assert.equal(half.grams, 139);
+});
+
+test('cele: białko i tłuszcz ponad kalorie diety zostawiają węglowodanom zero', () => {
+  const carbs = byKey(goalsOf({ proteinGoalEnabled: true, proteinGoalGrams: 500, fatGoalEnabled: true, fatGoalPercent: 90 }), 'carbs');
+  assert.equal(carbs.grams, 0);
+  assert.equal(carbs.hint, 'reszta, 0%');
+  assert.equal(carbs.text, '213 g ponad cel');
+  assert.equal(carbs.tone, 'warn');
+  assert.equal(carbs.ratio, 1);
 });

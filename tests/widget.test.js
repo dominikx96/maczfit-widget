@@ -11,7 +11,7 @@ const DATA = {
   kcal: 2503,
   dietKcal: 2500,
   macros: { protein: { grams: 156, percent: 25 }, carbs: { grams: 213, percent: 35 }, fat: { grams: 108, percent: 40 } },
-  goal: null,
+  goals: [],
   note: null,
   refreshing: false,
   stale: false,
@@ -272,33 +272,69 @@ test('destroy odpina nasłuchiwanie zmiany rozmiaru okna', () => {
 
 // --- Zadanie 8: cel białka i ustawienia ---
 
-const GOAL = { grams: 180, ratio: 0.866, reached: false, text: 'brakuje 24 g' };
+const PROTEIN_GOAL = { key: 'protein', actual: 156, grams: 180, hint: null, ratio: 0.866, tone: 'warn', text: 'brakuje 24 g' };
+const CARBS_GOAL = { key: 'carbs', actual: 213, grams: 258, hint: 'reszta, 41%', ratio: 0.826, tone: 'neutral', text: 'brakuje 45 g' };
+const FAT_GOAL = { key: 'fat', actual: 108, grams: 83, hint: '30% kalorii', ratio: 1, tone: 'warn', text: '25 g ponad cel' };
 
-test('cel białka: gramy na tle celu, pasek i dopisek', () => {
+test('cel białka: wiersz z gramami na tle celu, paskiem i dopiskiem', () => {
   const { widget, q } = setup();
-  widget.render({ ...DATA, goal: GOAL });
-  assert.equal(q('protein-grams').textContent, '156 / 180 g');
-  assert.equal(q('goal-text').textContent, 'brakuje 24 g');
-  assert.equal(q('goal-bar').style.width, '86.6%');
-  assert.ok(!q('goal').classList.contains('is-reached'));
+  widget.render({ ...DATA, goals: [PROTEIN_GOAL] });
+  assert.equal(q('goal-protein-value').textContent, '156 / 180 g');
+  assert.equal(q('goal-protein-text').textContent, 'brakuje 24 g');
+  assert.equal(q('goal-protein-bar').style.width, '86.6%');
+  assert.ok(q('goal-protein').classList.contains('is-warn'));
+  assert.match(q('goal-protein').textContent, /Białko/);
+  assert.equal(q('goal-protein-hint'), null);
+  assert.equal(q('goal-carbs'), null);
+  assert.equal(q('goal-fat'), null);
+  // tabela makro zostaje bez zmian
+  assert.equal(q('protein-grams').textContent, '156 g');
   assert.equal(q('carbs-grams').textContent, '213 g');
 });
 
-test('cel osiągnięty: klasa is-reached i pełny pasek', () => {
+test('cel osiągnięty: klasa is-ok i pełny pasek', () => {
   const { widget, q } = setup();
-  widget.render({ ...DATA, goal: { grams: 150, ratio: 1, reached: true, text: 'cel osiągnięty, +6 g ponad cel' } });
-  assert.ok(q('goal').classList.contains('is-reached'));
-  assert.equal(q('goal-bar').style.width, '100%');
-  assert.equal(q('goal-text').textContent, 'cel osiągnięty, +6 g ponad cel');
+  widget.render({ ...DATA, goals: [{ ...PROTEIN_GOAL, grams: 150, ratio: 1, tone: 'ok', text: 'cel osiągnięty, +6 g ponad cel' }] });
+  assert.ok(q('goal-protein').classList.contains('is-ok'));
+  assert.ok(!q('goal-protein').classList.contains('is-warn'));
+  assert.equal(q('goal-protein-bar').style.width, '100%');
+  assert.equal(q('goal-protein-text').textContent, 'cel osiągnięty, +6 g ponad cel');
 });
 
-test('bez celu nie ma paska, a białko to same gramy', () => {
+test('trzy cele: białko, węglowodany i tłuszcz, każdy ze swoim wierszem', () => {
   const { widget, q } = setup();
-  widget.render({ ...DATA, goal: GOAL });
+  widget.render({ ...DATA, goals: [PROTEIN_GOAL, CARBS_GOAL, FAT_GOAL] });
+  const rows = [...q('goals').querySelectorAll('.goal')].map((row) => row.getAttribute('data-mm'));
+  assert.deepEqual(rows, ['goal-protein', 'goal-carbs', 'goal-fat']);
+
+  assert.equal(q('goal-fat-value').textContent, '108 / 83 g');
+  assert.equal(q('goal-fat-hint').textContent, '30% kalorii');
+  assert.equal(q('goal-fat-text').textContent, '25 g ponad cel');
+  assert.equal(q('goal-fat-bar').style.width, '100%');
+  assert.ok(q('goal-fat').classList.contains('is-warn'));
+  assert.match(q('goal-fat').textContent, /Tłuszcz/);
+
+  assert.equal(q('goal-carbs-value').textContent, '213 / 258 g');
+  assert.equal(q('goal-carbs-hint').textContent, 'reszta, 41%');
+  assert.equal(q('goal-carbs-text').textContent, 'brakuje 45 g');
+  assert.equal(q('goal-carbs-bar').style.width, '82.6%');
+  assert.ok(q('goal-carbs').classList.contains('is-neutral'));
+  assert.match(q('goal-carbs').textContent, /Węglowodany/);
+});
+
+test('bez celów nie ma sekcji celów ani pasków', () => {
+  const { widget, q } = setup();
+  widget.render({ ...DATA, goals: [PROTEIN_GOAL, FAT_GOAL] });
   widget.render(DATA);
-  assert.equal(q('goal'), null);
-  assert.equal(q('goal-bar'), null);
+  assert.equal(q('goals'), null);
+  assert.equal(q('goal-protein'), null);
+  assert.equal(q('goal-fat-bar'), null);
   assert.equal(q('protein-grams').textContent, '156 g');
+  // stan bez pola goals (np. ze starszej wersji kontrolera) też się rysuje
+  const { goals, ...withoutGoals } = DATA;
+  widget.render(withoutGoals);
+  assert.equal(q('kcal').textContent, '2503 kcal');
+  assert.equal(q('goals'), null);
 });
 
 function openSettings(handlers = {}, settings = { proteinGoalEnabled: true, proteinGoalGrams: 180 }) {
@@ -366,7 +402,7 @@ test('modal: Zapisz z poprawnym celem woła onSaveSettings i zamyka', () => {
   q('goal-enabled').dispatchEvent(new (q('goal-enabled').ownerDocument.defaultView.Event)('change', { bubbles: true }));
   type(' 180 ');
   q('save').click();
-  assert.deepEqual(saved, [{ proteinGoalEnabled: true, proteinGoalGrams: 180 }]);
+  assert.deepEqual(saved, [{ proteinGoalEnabled: true, proteinGoalGrams: 180, fatGoalEnabled: false, fatGoalPercent: null }]);
   assert.equal(q('modal'), null);
 });
 
@@ -395,7 +431,7 @@ test('modal: odznaczony checkbox z niepoprawnym polem zapisuje wyłączenie z po
   type('abc');
   check(false);
   q('save').click();
-  assert.deepEqual(saved, [{ proteinGoalEnabled: false, proteinGoalGrams: 180 }]);
+  assert.deepEqual(saved, [{ proteinGoalEnabled: false, proteinGoalGrams: 180, fatGoalEnabled: false, fatGoalPercent: null }]);
 });
 
 test('modal: odznaczony checkbox z poprawnym polem zapisuje nową liczbę', () => {
@@ -403,7 +439,7 @@ test('modal: odznaczony checkbox z poprawnym polem zapisuje nową liczbę', () =
   type('200');
   check(false);
   q('save').click();
-  assert.deepEqual(saved, [{ proteinGoalEnabled: false, proteinGoalGrams: 200 }]);
+  assert.deepEqual(saved, [{ proteinGoalEnabled: false, proteinGoalGrams: 200, fatGoalEnabled: false, fatGoalPercent: null }]);
 });
 
 test('modal: Anuluj, krzyżyk, Esc i kliknięcie w tło zamykają bez zapisu', () => {
@@ -458,7 +494,7 @@ test('modal: Enter w polu zapisuje i wstrzymuje domyślną akcję klawisza', () 
   type('170');
   const enter = new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true });
   q('goal-grams').dispatchEvent(enter);
-  assert.deepEqual(saved, [{ proteinGoalEnabled: true, proteinGoalGrams: 170 }]);
+  assert.deepEqual(saved, [{ proteinGoalEnabled: true, proteinGoalGrams: 170, fatGoalEnabled: false, fatGoalPercent: null }]);
   assert.equal(enter.defaultPrevented, true);
   assert.equal(q('modal'), null);
 });
@@ -505,4 +541,106 @@ test('modal: zaznaczanie tekstu w polu z puszczeniem myszy nad tłem nie zamyka 
   press(t.q('modal-backdrop'));
   t.q('modal-backdrop').click();
   assert.equal(t.q('modal'), null, 'naciśnięcie i puszczenie na tle zamyka okno');
+});
+
+// --- Cel tłuszczu w procentach ---
+
+const BOTH_SETTINGS = { proteinGoalEnabled: true, proteinGoalGrams: 180, fatGoalEnabled: true, fatGoalPercent: 30 };
+
+function openFatSettings(settings = BOTH_SETTINGS) {
+  const t = openSettings({}, settings);
+  const typeFat = (value) => {
+    t.q('fat-goal-percent').value = value;
+    t.q('fat-goal-percent').dispatchEvent(new t.dom.window.Event('input', { bubbles: true }));
+  };
+  const checkFat = (value) => {
+    t.q('fat-goal-enabled').checked = value;
+    t.q('fat-goal-enabled').dispatchEvent(new t.dom.window.Event('change', { bubbles: true }));
+  };
+  return { ...t, typeFat, checkFat };
+}
+
+test('modal: cel tłuszczu ma własny checkbox, pole procentów i objaśnienie węglowodanów', () => {
+  const { q } = openFatSettings();
+  assert.match(q('modal').textContent, /Pokazuj cel tłuszczu/);
+  assert.match(q('modal').textContent, /Cel tłuszczu \(% kalorii\)/);
+  assert.equal(q('fat-goal-enabled').checked, true);
+  assert.equal(q('fat-goal-percent').value, '30');
+  assert.equal(q('fat-goal-percent').disabled, false);
+  assert.equal(q('fat-goal-error').textContent, '');
+  assert.match(q('carbs-hint').textContent, /Węglowodany/);
+  assert.match(q('carbs-hint').textContent, /reszta/);
+});
+
+test('modal: bez zapisanego celu tłuszczu checkbox odznaczony, pole puste i nieaktywne', () => {
+  const { q, checkFat } = openFatSettings({ proteinGoalEnabled: true, proteinGoalGrams: 180 });
+  assert.equal(q('fat-goal-enabled').checked, false);
+  assert.equal(q('fat-goal-percent').value, '');
+  assert.equal(q('fat-goal-percent').disabled, true);
+  checkFat(true);
+  assert.equal(q('fat-goal-percent').disabled, false);
+});
+
+test('modal: Zapisz z celem tłuszczu oddaje wszystkie cztery ustawienia', () => {
+  const { q, saved, typeFat, checkFat } = openFatSettings({ proteinGoalEnabled: true, proteinGoalGrams: 180 });
+  checkFat(true);
+  typeFat(' 35 ');
+  q('save').click();
+  assert.deepEqual(saved, [{ proteinGoalEnabled: true, proteinGoalGrams: 180, fatGoalEnabled: true, fatGoalPercent: 35 }]);
+  assert.equal(q('modal'), null);
+});
+
+test('modal: niepoprawny procent tłuszczu przy zaznaczonym checkboxie nie jest zapisywany', () => {
+  for (const bad of ['30,5', '', 'abc', '0', '91', '30%']) {
+    const { q, saved, typeFat } = openFatSettings();
+    typeFat(bad);
+    q('save').click();
+    assert.deepEqual(saved, [], bad);
+    assert.equal(q('fat-goal-error').textContent, 'Wpisz liczbę całkowitą od 1 do 90', bad);
+    assert.equal(q('fat-goal-percent').getAttribute('aria-invalid'), 'true', bad);
+    assert.equal(q('goal-error').textContent, '', bad);
+    assert.ok(q('modal'), bad);
+  }
+});
+
+test('modal: błędy w obu polach pokazują się jednocześnie, poprawienie jednego czyści tylko jego komunikat', () => {
+  const { q, saved, type, typeFat } = openFatSettings();
+  type('abc');
+  typeFat('abc');
+  q('save').click();
+  assert.deepEqual(saved, []);
+  assert.equal(q('goal-error').textContent, 'Wpisz liczbę całkowitą od 1 do 500');
+  assert.equal(q('fat-goal-error').textContent, 'Wpisz liczbę całkowitą od 1 do 90');
+  typeFat('30');
+  assert.equal(q('fat-goal-error').textContent, '');
+  assert.equal(q('goal-error').textContent, 'Wpisz liczbę całkowitą od 1 do 500');
+});
+
+test('modal: odznaczony cel tłuszczu z niepoprawnym polem zapisuje wyłączenie z poprzednim procentem', () => {
+  const { q, saved, typeFat, checkFat } = openFatSettings();
+  typeFat('abc');
+  checkFat(false);
+  assert.equal(q('fat-goal-percent').disabled, true);
+  q('save').click();
+  assert.deepEqual(saved, [{ proteinGoalEnabled: true, proteinGoalGrams: 180, fatGoalEnabled: false, fatGoalPercent: 30 }]);
+});
+
+test('modal: Enter w polu tłuszczu zapisuje i wstrzymuje domyślną akcję klawisza', () => {
+  const { q, saved, typeFat, dom } = openFatSettings();
+  typeFat('25');
+  const enter = new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true });
+  q('fat-goal-percent').dispatchEvent(enter);
+  assert.deepEqual(saved, [{ proteinGoalEnabled: true, proteinGoalGrams: 180, fatGoalEnabled: true, fatGoalPercent: 25 }]);
+  assert.equal(enter.defaultPrevented, true);
+  assert.equal(q('modal'), null);
+});
+
+test('modal: po zapisie ponowne otwarcie pokazuje zapisany cel tłuszczu', () => {
+  const { q, typeFat } = openFatSettings();
+  typeFat('40');
+  q('save').click();
+  q('settings-open').click();
+  assert.equal(q('fat-goal-percent').value, '40');
+  assert.equal(q('fat-goal-enabled').checked, true);
+  assert.equal(q('goal-grams').value, '180');
 });

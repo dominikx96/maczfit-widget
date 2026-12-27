@@ -1,10 +1,11 @@
-// Czysta logika: sumy dnia, procenty makroskładników, cel białka.
+// Czysta logika: sumy dnia, procenty makroskładników, cele (białko w gramach, tłuszcz w procentach, węglowodany jako reszta).
 (function (root) {
   const MM = (root.MaczfitMakro = root.MaczfitMakro || {});
 
   const KCAL_PER_GRAM = { protein: 4, carbs: 4, fat: 9 };
   const MACRO_KEYS = ['protein', 'carbs', 'fat'];
   const GOAL_ERROR = 'Wpisz liczbę całkowitą od 1 do 500';
+  const FAT_PERCENT_ERROR = 'Wpisz liczbę całkowitą od 1 do 90';
 
   const num = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
 
@@ -53,12 +54,74 @@
     };
   }
 
-  function validateGoal(raw) {
+  function validateInteger(raw, min, max, error) {
     const text = String(raw == null ? '' : raw).trim();
-    if (!/^\d{1,3}$/.test(text)) return { ok: false, error: GOAL_ERROR };
+    if (!/^\d{1,3}$/.test(text)) return { ok: false, error };
     const value = Number(text);
-    if (value < 1 || value > 500) return { ok: false, error: GOAL_ERROR };
+    if (value < min || value > max) return { ok: false, error };
     return { ok: true, value };
+  }
+
+  const validateGoal = (raw) => validateInteger(raw, 1, 500, GOAL_ERROR);
+  const validateFatPercent = (raw) => validateInteger(raw, 1, 90, FAT_PERCENT_ERROR);
+
+  // Cel, w którym liczy się trafienie w wartość: mniej to „brakuje”, więcej to „ponad cel”.
+  function targetGoal(key, actualGrams, targetGrams, hint) {
+    const diff = Math.round(num(actualGrams)) - targetGrams;
+    let text = 'cel osiągnięty';
+    let tone = 'ok';
+    if (diff < 0) {
+      text = `brakuje ${-diff} g`;
+      tone = 'neutral';
+    } else if (diff > 0) {
+      text = `${diff} g ponad cel`;
+      tone = 'warn';
+    }
+    const ratio = targetGrams > 0 ? num(actualGrams) / targetGrams : diff >= 0 ? 1 : 0;
+    return {
+      key,
+      actual: Math.round(num(actualGrams)),
+      grams: targetGrams,
+      hint,
+      ratio: Math.max(0, Math.min(1, ratio)),
+      tone,
+      text,
+    };
+  }
+
+  // Cele dnia w kolejności kolumn widgetu. Białko jest podawane w gramach, tłuszcz jako procent
+  // kalorii diety (a gdy jej nie znamy, kalorii dnia), węglowodany to reszta kalorii po obu.
+  function macroGoals(sum, options) {
+    const { dietKcal, settings } = options || {};
+    const cfg = settings || {};
+    const proteinOn = Boolean(cfg.proteinGoalEnabled) && num(cfg.proteinGoalGrams) > 0;
+    const fatOn = Boolean(cfg.fatGoalEnabled) && num(cfg.fatGoalPercent) > 0;
+    const goals = [];
+
+    if (proteinOn) {
+      const goal = proteinGoal(sum.protein, cfg.proteinGoalGrams);
+      goals.push({
+        key: 'protein',
+        actual: Math.round(num(sum.protein)),
+        grams: goal.grams,
+        hint: null,
+        ratio: goal.ratio,
+        tone: goal.reached ? 'ok' : 'warn',
+        text: goal.text,
+      });
+    }
+
+    const baseKcal = num(dietKcal) > 0 ? dietKcal : num(sum.kcal);
+    if (fatOn && baseKcal > 0) {
+      const fatKcal = (baseKcal * cfg.fatGoalPercent) / 100;
+      if (proteinOn) {
+        const carbsKcal = Math.max(0, baseKcal - cfg.proteinGoalGrams * KCAL_PER_GRAM.protein - fatKcal);
+        const carbsPercent = Math.round((carbsKcal / baseKcal) * 100);
+        goals.push(targetGoal('carbs', sum.carbs, Math.round(carbsKcal / KCAL_PER_GRAM.carbs), `reszta, ${carbsPercent}%`));
+      }
+      goals.push(targetGoal('fat', sum.fat, Math.round(fatKcal / KCAL_PER_GRAM.fat), `${cfg.fatGoalPercent}% kalorii`));
+    }
+    return goals;
   }
 
   function buildDayView(meals, options) {
@@ -68,14 +131,13 @@
     const percents = macroPercents(sum);
     const macros = {};
     for (const key of MACRO_KEYS) macros[key] = { grams: Math.round(sum[key]), percent: percents[key] };
-    const goalOn = settings && settings.proteinGoalEnabled && num(settings.proteinGoalGrams) > 0;
     const missing = sum.mealsTotal - sum.mealsWithData;
     return {
       kind: 'data',
       kcal: Math.round(sum.kcal),
       dietKcal: num(dietKcal) > 0 ? dietKcal : null,
       macros,
-      goal: goalOn ? proteinGoal(sum.protein, settings.proteinGoalGrams) : null,
+      goals: macroGoals(sum, { dietKcal, settings }),
       note: missing > 0 ? `Brak danych dla ${missing} z ${sum.mealsTotal} posiłków` : null,
     };
   }
@@ -145,6 +207,8 @@
     macroPercents,
     proteinGoal,
     validateGoal,
+    validateFatPercent,
+    macroGoals,
     buildDayView,
     parseDayHeader,
     findDelivery,

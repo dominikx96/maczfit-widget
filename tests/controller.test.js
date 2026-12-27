@@ -57,7 +57,7 @@ test('pokazuje sumy wybranego dnia', async () => {
   assert.equal(s.title, 'Wtorek, 29 grudnia');
   assert.equal(s.kcal, 2503);
   assert.equal(s.dietKcal, 2500);
-  assert.equal(s.goal, null);
+  assert.deepEqual(s.goals, []);
   assert.equal(s.refreshing, false);
   assert.equal(s.stale, false);
   assert.deepEqual(t.calls, ['getOrder:1000001', 'getMenus:2000001']);
@@ -276,12 +276,12 @@ test('settingsChanged: przelicza pokazany dzień z nowym celem bez zapytania', a
   const before = t.calls.length;
   t.setSettings({ proteinGoalEnabled: true, proteinGoalGrams: 180 });
   t.controller.settingsChanged();
-  assert.equal(t.last().goal.text, 'brakuje 24 g');
+  assert.equal(t.last().goals[0].text, 'brakuje 24 g');
   assert.equal(t.last().refreshing, false);
   assert.equal(t.calls.length, before);
   t.setSettings({ proteinGoalEnabled: false, proteinGoalGrams: 180 });
   t.controller.settingsChanged();
-  assert.equal(t.last().goal, null);
+  assert.deepEqual(t.last().goals, []);
 });
 
 test('settingsChanged: gdy nie ma pokazanego dnia, niczego nie rysuje', async () => {

@@ -14,12 +14,15 @@
       : null;
     const settings = data.settings && typeof data.settings === 'object' ? data.settings : {};
     const grams = settings.proteinGoalGrams;
+    const fatPercent = settings.fatGoalPercent;
     return {
       position,
       collapsed: data.collapsed === true,
       settings: {
         proteinGoalEnabled: settings.proteinGoalEnabled === true,
         proteinGoalGrams: Number.isInteger(grams) && grams >= 1 && grams <= 500 ? grams : null,
+        fatGoalEnabled: settings.fatGoalEnabled === true,
+        fatGoalPercent: Number.isInteger(fatPercent) && fatPercent >= 1 && fatPercent <= 90 ? fatPercent : null,
       },
     };
   }

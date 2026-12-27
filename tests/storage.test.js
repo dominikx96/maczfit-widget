@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const MM = require('../extension/src/storage.js');
 
-const DEFAULTS = { position: null, collapsed: false, settings: { proteinGoalEnabled: false, proteinGoalGrams: null } };
+const DEFAULTS = { position: null, collapsed: false, settings: { proteinGoalEnabled: false, proteinGoalGrams: null, fatGoalEnabled: false, fatGoalPercent: null } };
 
 function fakeArea(initial = {}) {
   const data = { ...initial };
@@ -27,7 +27,7 @@ test('save zapisuje pod kluczem maczfitMakro i nie kasuje pozostałych pól', as
   assert.deepEqual(await store.load(), {
     position: { x: 10, y: 20 },
     collapsed: true,
-    settings: { proteinGoalEnabled: true, proteinGoalGrams: 180 },
+    settings: { proteinGoalEnabled: true, proteinGoalGrams: 180, fatGoalEnabled: false, fatGoalPercent: null },
   });
 });
 
@@ -60,7 +60,7 @@ test('zapisy różnych pól jeden po drugim bez czekania nie gubią żadnego', a
   assert.deepEqual(await store.load(), {
     position: { x: 1, y: 2 },
     collapsed: true,
-    settings: { proteinGoalEnabled: true, proteinGoalGrams: 175 },
+    settings: { proteinGoalEnabled: true, proteinGoalGrams: 175, fatGoalEnabled: false, fatGoalPercent: null },
   });
 });
 
@@ -73,4 +73,23 @@ test('nieudany zapis nie blokuje kolejnych', async () => {
   await store.save({ collapsed: true });
   await store.save({ position: { x: 5, y: 6 } });
   assert.deepEqual((await store.load()).position, { x: 5, y: 6 });
+});
+
+test('cel tłuszczu: zapis i odczyt, wartości spoza zakresu 1–90 są odrzucane', async () => {
+  const area = fakeArea();
+  const store = MM.createStore(area);
+  await store.save({ settings: { proteinGoalEnabled: true, proteinGoalGrams: 180, fatGoalEnabled: true, fatGoalPercent: 30 } });
+  assert.deepEqual((await store.load()).settings, { proteinGoalEnabled: true, proteinGoalGrams: 180, fatGoalEnabled: true, fatGoalPercent: 30 });
+
+  for (const bad of [0, 91, 30.5, '30', null]) {
+    const raw = { maczfitMakro: { settings: { fatGoalEnabled: 'tak', fatGoalPercent: bad } } };
+    assert.deepEqual((await MM.createStore(fakeArea(raw)).load()).settings, DEFAULTS.settings, String(bad));
+  }
+});
+
+test('ustawienia zapisane przed dodaniem celu tłuszczu wczytują się z wyłączonym celem tłuszczu', async () => {
+  const old = { maczfitMakro: { settings: { proteinGoalEnabled: true, proteinGoalGrams: 175 } } };
+  assert.deepEqual((await MM.createStore(fakeArea(old)).load()).settings, {
+    proteinGoalEnabled: true, proteinGoalGrams: 175, fatGoalEnabled: false, fatGoalPercent: null,
+  });
 });

@@ -10,7 +10,7 @@ Nieoficjalny dodatek. Nie jest powiązany z Maczfit ani przez Maczfit wspierany.
 - Sumę kalorii wszystkich posiłków tego dnia i kaloryczność wykupionej diety.
 - Białko, węglowodany i tłuszcz w gramach.
 - Pod gramami procent, czyli udział makroskładnika w kaloriach dnia. Trzy liczby zawsze dają razem 100%.
-- Opcjonalnie cel białka: „156 / 180 g”, pasek postępu i ile brakuje.
+- Opcjonalnie cele: białko w gramach, tłuszcz jako procent kalorii, a węglowodany wyliczane same jako reszta. Każdy cel ma wiersz „156 / 180 g”, pasek postępu i dopisek, ile brakuje albo ile jest ponad cel.
 
 Widget przelicza się sam po zmianie dnia i po wymianie posiłku.
 
@@ -31,6 +31,8 @@ Po zmianie plików rozszerzenia kliknij ikonę odświeżania na jego karcie w `b
 - **Przesuwanie:** złap widget w dowolnym miejscu poza przyciskami i przeciągnij. Pozycja jest zapamiętywana.
 - **Zwijanie:** strzałka w nagłówku zwija widget do samego paska z datą.
 - **Cel białka:** ikona zębatki otwiera ustawienia. Zaznacz „Pokazuj cel białka” i wpisz liczbę gramów (od 1 do 500). Przy odznaczonym polu widget pokazuje tylko dane z Maczfit.
+- **Cel tłuszczu:** w tych samych ustawieniach zaznacz „Pokazuj cel tłuszczu” i wpisz procent kalorii (od 1 do 90). Procent liczy się od kaloryczności diety (np. 30% z 2500 kcal to 83 g), a gdy Maczfit jej nie podaje, od kalorii wybranego dnia.
+- **Cel węglowodanów:** nie ustawiasz go. Gdy włączone są oba cele powyżej, widget sam wylicza resztę: kalorie diety minus białko (4 kcal na gram) minus tłuszcz, podzielone przez 4 kcal na gram.
 
 ## Jak liczone są wartości
 
@@ -43,7 +45,7 @@ Po zmianie plików rozszerzenia kliknij ikonę odświeżania na jego karcie w `b
 
 - Rozszerzenie działa wyłącznie na `maczfit.pl` i tylko odczytuje dane. Nie zmienia zamówienia.
 - Niczego nie wysyła poza `maczfit.pl`. Nie ma analityki, zewnętrznych skryptów ani fontów.
-- W przeglądarce zapisuje tylko pozycję widgetu, stan zwinięcia i cel białka (`chrome.storage.local`). Danych o zamówieniu i posiłkach nie zapisuje.
+- W przeglądarce zapisuje tylko pozycję widgetu, stan zwinięcia oraz cele białka i tłuszczu (`chrome.storage.local`). Danych o zamówieniu i posiłkach nie zapisuje.
 - Jedyne uprawnienie to `storage`.
 
 ## Ograniczenia

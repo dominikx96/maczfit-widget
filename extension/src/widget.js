@@ -8,6 +8,8 @@
     ['carbs', 'Węglowodany'],
     ['fat', 'Tłuszcz'],
   ];
+  const MACRO_LABELS = Object.fromEntries(MACROS);
+  const TONES = ['warn', 'ok', 'neutral'];
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const ICONS = {
     chevron: 'M6 15l6-6 6 6',
@@ -179,14 +181,63 @@
     }));
 
     // --- Ustawienia ---
-    let settings = { proteinGoalEnabled: false, proteinGoalGrams: null };
+    let settings = { proteinGoalEnabled: false, proteinGoalGrams: null, fatGoalEnabled: false, fatGoalPercent: null };
     let modal = null; // { backdrop, onKeydown }
 
     function setSettings(next) {
       settings = {
         proteinGoalEnabled: Boolean(next && next.proteinGoalEnabled),
         proteinGoalGrams: next && next.proteinGoalGrams != null ? next.proteinGoalGrams : null,
+        fatGoalEnabled: Boolean(next && next.fatGoalEnabled),
+        fatGoalPercent: next && next.fatGoalPercent != null ? next.fatGoalPercent : null,
       };
+    }
+
+    // Jeden opcjonalny cel w oknie ustawień: checkbox, pole z liczbą i miejsce na błąd.
+    function goalField(spec) {
+      const checkRow = el('label', 'field-check');
+      const enabled = el('input', null, spec.enabledMm);
+      enabled.type = 'checkbox';
+      enabled.checked = spec.enabled;
+      checkRow.append(enabled, el('span', null, null, spec.checkLabel));
+
+      const fieldRow = el('label', 'field');
+      const input = el('input', 'input', spec.inputMm);
+      input.type = 'text';
+      input.setAttribute('inputmode', 'numeric');
+      input.setAttribute('autocomplete', 'off');
+      input.setAttribute('aria-describedby', spec.errorId);
+      input.value = spec.value != null ? String(spec.value) : '';
+      input.disabled = !enabled.checked;
+      fieldRow.append(el('span', 'field-label', null, spec.fieldLabel), input);
+
+      const error = el('p', 'field-error', spec.errorMm, '');
+      error.id = spec.errorId;
+      error.setAttribute('role', 'alert');
+
+      const clearError = () => {
+        error.textContent = '';
+        input.removeAttribute('aria-invalid');
+      };
+      enabled.addEventListener('change', safely(() => {
+        input.disabled = !enabled.checked;
+        clearError();
+      }));
+      input.addEventListener('input', safely(clearError));
+
+      // Zwraca { ok, enabled, value }. Przy wyłączonym celu błędne pole nie blokuje zapisu:
+      // zostaje poprzednia liczba.
+      function read() {
+        const result = spec.validate(input.value);
+        if (enabled.checked && !result.ok) {
+          error.textContent = result.error;
+          input.setAttribute('aria-invalid', 'true');
+          return { ok: false };
+        }
+        return { ok: true, enabled: enabled.checked, value: result.ok ? result.value : spec.value };
+      }
+
+      return { nodes: [checkRow, fieldRow, error], enabled, input, read };
     }
 
     function closeSettings() {
@@ -210,25 +261,35 @@
       const closeButton = iconButton('modal-close', 'close', 'Zamknij');
       closeButton.classList.add('modal-close');
 
-      const enabledRow = el('label', 'field-check');
-      const enabled = el('input', null, 'goal-enabled');
-      enabled.type = 'checkbox';
-      enabled.checked = settings.proteinGoalEnabled;
-      enabledRow.append(enabled, el('span', null, null, 'Pokazuj cel białka'));
-
-      const gramsRow = el('label', 'field');
-      const grams = el('input', 'input', 'goal-grams');
-      grams.type = 'text';
-      grams.setAttribute('inputmode', 'numeric');
-      grams.setAttribute('autocomplete', 'off');
-      grams.setAttribute('aria-describedby', 'mm-goal-error');
-      grams.value = settings.proteinGoalGrams != null ? String(settings.proteinGoalGrams) : '';
-      grams.disabled = !enabled.checked;
-      gramsRow.append(el('span', 'field-label', null, 'Cel białka (g)'), grams);
-
-      const error = el('p', 'field-error', 'goal-error', '');
-      error.id = 'mm-goal-error';
-      error.setAttribute('role', 'alert');
+      const protein = goalField({
+        enabledMm: 'goal-enabled',
+        inputMm: 'goal-grams',
+        errorMm: 'goal-error',
+        errorId: 'mm-goal-error',
+        checkLabel: 'Pokazuj cel białka',
+        fieldLabel: 'Cel białka (g)',
+        enabled: settings.proteinGoalEnabled,
+        value: settings.proteinGoalGrams,
+        validate: MM.core.validateGoal,
+      });
+      const fat = goalField({
+        enabledMm: 'fat-goal-enabled',
+        inputMm: 'fat-goal-percent',
+        errorMm: 'fat-goal-error',
+        errorId: 'mm-fat-error',
+        checkLabel: 'Pokazuj cel tłuszczu',
+        fieldLabel: 'Cel tłuszczu (% kalorii)',
+        enabled: settings.fatGoalEnabled,
+        value: settings.fatGoalPercent,
+        validate: MM.core.validateFatPercent,
+      });
+      fat.nodes[0].classList.add('field-check-next');
+      const carbsHint = el(
+        'p',
+        'field-hint',
+        'carbs-hint',
+        'Węglowodany liczą się same: to reszta kalorii diety po odjęciu białka i tłuszczu. Ich cel pojawia się, gdy włączone są oba cele powyżej.'
+      );
 
       const buttons = el('div', 'modal-buttons');
       const cancel = el('button', 'button button-outline', 'cancel', 'Anuluj');
@@ -237,28 +298,20 @@
       save.type = 'button';
       buttons.append(cancel, save);
 
-      const clearError = () => {
-        error.textContent = '';
-        grams.removeAttribute('aria-invalid');
-      };
-
-      enabled.addEventListener('change', safely(() => {
-        grams.disabled = !enabled.checked;
-        clearError();
-      }));
-      grams.addEventListener('input', safely(clearError));
-
       const submit = safely(() => {
-        const result = MM.core.validateGoal(grams.value);
-        if (enabled.checked && !result.ok) {
-          error.textContent = result.error;
-          grams.setAttribute('aria-invalid', 'true');
-          if (grams.focus) grams.focus();
+        // Oba pola są sprawdzane zawsze, żeby oba komunikaty pokazały się naraz.
+        const proteinResult = protein.read();
+        const fatResult = fat.read();
+        if (!proteinResult.ok || !fatResult.ok) {
+          const firstBad = proteinResult.ok ? fat.input : protein.input;
+          if (firstBad.focus) firstBad.focus();
           return;
         }
         setSettings({
-          proteinGoalEnabled: enabled.checked,
-          proteinGoalGrams: result.ok ? result.value : settings.proteinGoalGrams,
+          proteinGoalEnabled: proteinResult.enabled,
+          proteinGoalGrams: proteinResult.value,
+          fatGoalEnabled: fatResult.enabled,
+          fatGoalPercent: fatResult.value,
         });
         closeSettings();
         if (on.onSaveSettings) on.onSaveSettings({ ...settings });
@@ -282,7 +335,7 @@
         event.stopPropagation();
         if (event.key === 'Escape') {
           closeSettings();
-        } else if (event.key === 'Enter' && event.target === grams) {
+        } else if (event.key === 'Enter' && (event.target === protein.input || event.target === fat.input)) {
           // Bez tego Enter aktywuje przycisk ustawień, który dostaje fokus po zamknięciu okna.
           event.preventDefault();
           submit();
@@ -293,11 +346,11 @@
       });
       view.addEventListener('keydown', onKeydown, true);
 
-      dialog.append(closeButton, heading, enabledRow, gramsRow, error, buttons);
+      dialog.append(closeButton, heading, ...protein.nodes, ...fat.nodes, carbsHint, buttons);
       backdrop.append(dialog);
       shadow.append(backdrop);
       modal = { backdrop, onKeydown };
-      if (enabled.focus) enabled.focus();
+      if (protein.enabled.focus) protein.enabled.focus();
     }
 
     settingsButton.addEventListener('click', safely(openSettings));
@@ -318,30 +371,36 @@
       const macros = el('div', 'macros');
       for (const [key, label] of MACROS) {
         const macro = el('div', 'macro');
-        const grams = el('div', 'macro-grams', `${key}-grams`);
-        if (key === 'protein' && state.goal) {
-          grams.append(String(state.macros[key].grams), el('span', 'macro-goal', null, ` / ${state.goal.grams} g`));
-        } else {
-          grams.textContent = `${state.macros[key].grams} g`;
-        }
         macro.append(
           el('div', 'macro-label', null, label),
-          grams,
+          el('div', 'macro-grams', `${key}-grams`, `${state.macros[key].grams} g`),
           el('div', 'macro-percent', `${key}-percent`, `${state.macros[key].percent}%`)
         );
         macros.append(macro);
       }
       body.append(macros);
 
-      if (state.goal) {
-        const goal = el('div', state.goal.reached ? 'goal is-reached' : 'goal', 'goal');
-        const track = el('div', 'goal-track');
-        const bar = el('div', 'goal-bar', 'goal-bar');
-        const ratio = Math.max(0, Math.min(1, Number(state.goal.ratio) || 0));
-        bar.style.width = `${Math.round(ratio * 1000) / 10}%`;
-        track.append(bar);
-        goal.append(track, el('div', 'goal-text', 'goal-text', state.goal.text));
-        body.append(goal);
+      const goals = Array.isArray(state.goals) ? state.goals : [];
+      if (goals.length > 0) {
+        const list = el('div', 'goals', 'goals');
+        for (const goal of goals) {
+          const name = `goal-${goal.key}`;
+          const tone = TONES.includes(goal.tone) ? goal.tone : 'neutral';
+          const row = el('div', `goal is-${tone}`, name);
+          const head = el('div', 'goal-head');
+          const label = el('div', 'goal-label');
+          label.append(el('span', 'goal-name', null, MACRO_LABELS[goal.key] || goal.key));
+          if (goal.hint) label.append(el('span', 'goal-hint', `${name}-hint`, goal.hint));
+          head.append(label, el('div', 'goal-value', `${name}-value`, `${goal.actual} / ${goal.grams} g`));
+          const track = el('div', 'goal-track');
+          const bar = el('div', 'goal-bar', `${name}-bar`);
+          const ratio = Math.max(0, Math.min(1, Number(goal.ratio) || 0));
+          bar.style.width = `${Math.round(ratio * 1000) / 10}%`;
+          track.append(bar);
+          row.append(head, track, el('div', 'goal-text', `${name}-text`, goal.text));
+          list.append(row);
+        }
+        body.append(list);
       }
 
       if (state.note) body.append(el('p', 'note', 'note', state.note));

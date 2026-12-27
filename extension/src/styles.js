@@ -125,37 +125,69 @@
   color: #525252;
 }
 
-.macro-goal {
+.goals {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #D4D4D4;
+}
+.goal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.goal-label { min-width: 0; font-size: 12px; line-height: 16px; }
+.goal-name {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: #505050;
+}
+.goal-hint {
+  margin-left: 6px;
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
   letter-spacing: -0.16px;
   color: #525252;
+  white-space: nowrap;
 }
-
-.goal { margin-top: 12px; }
+.goal-value {
+  flex: none;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  color: #142344;
+  white-space: nowrap;
+}
 .goal-track {
   height: 6px;
+  margin-top: 4px;
   background: #D4D4D4;
   border-radius: 9999px;
   overflow: hidden;
 }
 .goal-bar {
   height: 100%;
-  background: #C10016;
+  background: #142344;
   border-radius: 9999px;
   transition: width 0.2s ease;
 }
 .goal-text {
-  margin-top: 6px;
+  margin-top: 4px;
   font-size: 12px;
   line-height: 16px;
   font-weight: 700;
   letter-spacing: -0.16px;
-  color: #C10016;
+  color: #525252;
 }
-.goal.is-reached .goal-bar { background: #588812; }
-.goal.is-reached .goal-text { color: #588812; }
+.goal.is-warn .goal-bar { background: #C10016; }
+.goal.is-warn .goal-text { color: #C10016; }
+.goal.is-ok .goal-bar { background: #588812; }
+.goal.is-ok .goal-text { color: #588812; }
 
 .modal-backdrop {
   position: fixed;
@@ -204,6 +236,7 @@
   accent-color: #C10016;
   cursor: pointer;
 }
+.field-check-next { margin-top: 12px; padding-top: 16px; border-top: 1px solid #D4D4D4; }
 .field { display: block; margin-top: 16px; }
 .field-label {
   display: block;
@@ -239,6 +272,14 @@
   font-weight: 500;
   letter-spacing: -0.16px;
   color: #C10016;
+}
+.field-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: -0.16px;
+  color: #525252;
 }
 .modal-buttons { display: flex; gap: 12px; margin-top: 16px; }
 .button {
