@@ -446,3 +446,37 @@ test('modal: klawisze wpisywane w polu nie docierają do strony', () => {
   q('goal-grams').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: '1', bubbles: true, composed: true }));
   assert.equal(pageKeys, 0);
 });
+
+// --- Poprawki po sprawdzeniu na żywej stronie ---
+
+test('modal: Enter w polu zapisuje i wstrzymuje domyślną akcję klawisza', () => {
+  // W przeglądarce niewstrzymany Enter aktywował przycisk ustawień, który dostawał fokus po zamknięciu okna.
+  const { q, saved, type, dom } = openSettings();
+  type('170');
+  const enter = new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true });
+  q('goal-grams').dispatchEvent(enter);
+  assert.deepEqual(saved, [{ proteinGoalEnabled: true, proteinGoalGrams: 170 }]);
+  assert.equal(enter.defaultPrevented, true);
+  assert.equal(q('modal'), null);
+});
+
+test('przeciąganie za treść widgetu też go przesuwa', () => {
+  const positions = [];
+  const { host, q, fire, dom } = setupSized({ onPositionChange: (pos) => positions.push(pos) });
+  fire(q('kcal'), 'pointerdown', 100, 100);
+  fire(dom.window, 'pointermove', 150, 130);
+  fire(dom.window, 'pointerup', 150, 130);
+  assert.equal(host.style.left, '650px');
+  assert.deepEqual(positions, [{ x: 650, y: 430 }]);
+});
+
+test('pointerdown w oknie ustawień nie zaczyna przeciągania', () => {
+  const positions = [];
+  const { host, q, fire, dom } = setupSized({ onPositionChange: (pos) => positions.push(pos) });
+  q('settings-open').click();
+  fire(q('modal'), 'pointerdown', 100, 100);
+  fire(dom.window, 'pointermove', 200, 200);
+  fire(dom.window, 'pointerup', 200, 200);
+  assert.equal(host.style.left, '');
+  assert.deepEqual(positions, []);
+});

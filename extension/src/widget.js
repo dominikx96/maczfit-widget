@@ -131,22 +131,23 @@
       if (!drag) return;
       const moved = drag.moved;
       drag = null;
-      header.classList.remove('is-dragging');
+      card.classList.remove('is-dragging');
       view.removeEventListener('pointermove', onDragMove, true);
       view.removeEventListener('pointerup', onDragEnd, true);
       view.removeEventListener('pointercancel', onDragEnd, true);
       if (moved && position && on.onPositionChange) on.onPositionChange({ x: position.x, y: position.y });
     });
 
-    header.addEventListener('pointerdown', safely((event) => {
+    // Widget łapie się za dowolne miejsce karty poza przyciskami.
+    card.addEventListener('pointerdown', safely((event) => {
       if (drag || (event.button != null && event.button !== 0)) return;
-      if (event.target && event.target.closest && event.target.closest('button')) return;
+      if (event.target && event.target.closest && event.target.closest('button, input, a')) return;
       const rect = host.getBoundingClientRect();
       drag = { startX: event.clientX, startY: event.clientY, originX: rect.left, originY: rect.top, moved: false };
-      header.classList.add('is-dragging');
-      if (event.pointerId != null && header.setPointerCapture) {
+      card.classList.add('is-dragging');
+      if (event.pointerId != null && card.setPointerCapture) {
         try {
-          header.setPointerCapture(event.pointerId);
+          card.setPointerCapture(event.pointerId);
         } catch (error) {
           /* brak przechwycenia nie przeszkadza: ruch i tak jest słuchany na oknie */
         }
@@ -272,8 +273,13 @@
       // Klawisze wpisywane w oknie ustawień nie mogą uruchamiać skrótów strony.
       dialog.addEventListener('keydown', safely((event) => {
         event.stopPropagation();
-        if (event.key === 'Escape') closeSettings();
-        else if (event.key === 'Enter' && event.target === grams) submit();
+        if (event.key === 'Escape') {
+          closeSettings();
+        } else if (event.key === 'Enter' && event.target === grams) {
+          // Bez tego Enter aktywuje przycisk ustawień, który dostaje fokus po zamknięciu okna.
+          event.preventDefault();
+          submit();
+        }
       }));
       const onKeydown = safely((event) => {
         if (event.key === 'Escape') closeSettings();

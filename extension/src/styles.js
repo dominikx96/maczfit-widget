@@ -23,19 +23,19 @@
   border-radius: 8px;
   padding: 16px;
   box-shadow: 0 6px 16px 2px rgba(0, 0, 0, 0.12);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
 }
+.card.is-dragging { cursor: grabbing; }
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: none;
 }
-.header.is-dragging { cursor: grabbing; }
 .header-actions { display: flex; align-items: center; gap: 4px; flex: none; }
 .icon-button {
   display: inline-flex;
@@ -97,8 +97,9 @@
 
 .macros {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: auto auto auto;
+  justify-content: space-between;
+  gap: 12px;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid #D4D4D4;
@@ -109,8 +110,7 @@
   font-weight: 400;
   text-transform: uppercase;
   color: #505050;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .macro-grams {
   font-size: 16px;

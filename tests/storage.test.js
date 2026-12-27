@@ -49,3 +49,28 @@ test('błąd magazynu: load daje wartości domyślne, save nie rzuca', async () 
   assert.deepEqual(await store.load(), DEFAULTS);
   await assert.doesNotReject(store.save({ collapsed: true }));
 });
+
+test('zapisy różnych pól jeden po drugim bez czekania nie gubią żadnego', async () => {
+  const area = fakeArea();
+  const store = MM.createStore(area);
+  const first = store.save({ position: { x: 1, y: 2 } });
+  const second = store.save({ collapsed: true });
+  const third = store.save({ settings: { proteinGoalEnabled: true, proteinGoalGrams: 175 } });
+  await Promise.all([first, second, third]);
+  assert.deepEqual(await store.load(), {
+    position: { x: 1, y: 2 },
+    collapsed: true,
+    settings: { proteinGoalEnabled: true, proteinGoalGrams: 175 },
+  });
+});
+
+test('nieudany zapis nie blokuje kolejnych', async () => {
+  const area = fakeArea();
+  const realSet = area.set;
+  let fail = true;
+  area.set = async (items) => { if (fail) { fail = false; throw new Error('boom'); } return realSet(items); };
+  const store = MM.createStore(area);
+  await store.save({ collapsed: true });
+  await store.save({ position: { x: 5, y: 6 } });
+  assert.deepEqual((await store.load()).position, { x: 5, y: 6 });
+});

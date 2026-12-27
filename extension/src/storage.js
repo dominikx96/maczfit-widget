@@ -34,13 +34,19 @@
       }
     }
 
-    async function save(partial) {
-      try {
-        const current = await load();
-        await area.set({ [KEY]: sanitize({ ...current, ...partial }) });
-      } catch (error) {
-        /* brak zapisu nie może zepsuć widgetu */
-      }
+    // Zapisy idą jeden po drugim. Dwa równoległe czytałyby ten sam stan i drugi kasowałby zmianę pierwszego.
+    let queue = Promise.resolve();
+
+    function save(partial) {
+      queue = queue.then(async () => {
+        try {
+          const current = await load();
+          await area.set({ [KEY]: sanitize({ ...current, ...partial }) });
+        } catch (error) {
+          /* brak zapisu nie może zepsuć widgetu */
+        }
+      });
+      return queue;
     }
 
     return { load, save };
