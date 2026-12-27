@@ -267,8 +267,15 @@
       save.addEventListener('click', submit);
       cancel.addEventListener('click', safely(closeSettings));
       closeButton.addEventListener('click', safely(closeSettings));
+      // Zamykamy tylko wtedy, gdy naciśnięcie też zaczęło się na tle. Inaczej zaznaczanie
+      // tekstu w polu z puszczeniem myszy poza oknem gubiłoby niezapisaną wartość.
+      let pressedOnBackdrop = false;
+      backdrop.addEventListener('pointerdown', (event) => {
+        pressedOnBackdrop = event.target === backdrop;
+      });
       backdrop.addEventListener('click', safely((event) => {
-        if (event.target === backdrop) closeSettings();
+        if (event.target === backdrop && pressedOnBackdrop) closeSettings();
+        pressedOnBackdrop = false;
       }));
       // Klawisze wpisywane w oknie ustawień nie mogą uruchamiać skrótów strony.
       dialog.addEventListener('keydown', safely((event) => {
@@ -350,6 +357,7 @@
       }
       host.style.display = '';
       title.textContent = state.title || '';
+      title.setAttribute('title', state.title || '');
       body.replaceChildren();
       body.classList.toggle('is-refreshing', state.kind === 'data' && Boolean(state.refreshing));
       if (state.kind === 'data') {

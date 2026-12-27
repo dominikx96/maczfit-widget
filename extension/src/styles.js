@@ -32,7 +32,7 @@
 
 .header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
 }
@@ -72,9 +72,7 @@
   line-height: 24px;
   font-weight: 700;
   color: #171717;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .body { margin-top: 12px; transition: opacity 0.15s ease; }

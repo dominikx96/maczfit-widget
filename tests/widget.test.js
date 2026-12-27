@@ -411,7 +411,10 @@ test('modal: Anuluj, krzyżyk, Esc i kliknięcie w tło zamykają bez zapisu', (
     cancel: (t) => t.q('cancel').click(),
     close: (t) => t.q('modal-close').click(),
     escape: (t) => t.dom.window.dispatchEvent(new t.dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
-    backdrop: (t) => t.q('modal-backdrop').click(),
+    backdrop: (t) => {
+      t.q('modal-backdrop').dispatchEvent(new t.dom.window.MouseEvent('pointerdown', { bubbles: true, composed: true }));
+      t.q('modal-backdrop').click();
+    },
   };
   for (const [name, close] of Object.entries(closers)) {
     const t = openSettings();
@@ -479,4 +482,27 @@ test('pointerdown w oknie ustawień nie zaczyna przeciągania', () => {
   fire(dom.window, 'pointerup', 200, 200);
   assert.equal(host.style.left, '');
   assert.deepEqual(positions, []);
+});
+
+// --- Poprawki po końcowej recenzji ---
+
+test('długa data w nagłówku nie jest ucinana: tytuł może się zawijać i ma pełny tekst w podpowiedzi', () => {
+  const { widget, q } = setup();
+  widget.render({ ...DATA, title: 'Poniedziałek, 26 października' });
+  assert.equal(q('title').textContent, 'Poniedziałek, 26 października');
+  assert.equal(q('title').getAttribute('title'), 'Poniedziałek, 26 października');
+  const titleRule = /\.title \{([^}]*)\}/.exec(MM.WIDGET_CSS)[1];
+  assert.doesNotMatch(titleRule, /nowrap/);
+  assert.doesNotMatch(titleRule, /ellipsis/);
+});
+
+test('modal: zaznaczanie tekstu w polu z puszczeniem myszy nad tłem nie zamyka okna', () => {
+  const t = openSettings();
+  const press = (target) => target.dispatchEvent(new t.dom.window.MouseEvent('pointerdown', { bubbles: true, composed: true }));
+  press(t.q('goal-grams'));
+  t.q('modal-backdrop').click();
+  assert.ok(t.q('modal'), 'naciśnięcie zaczęło się w polu, więc okno zostaje');
+  press(t.q('modal-backdrop'));
+  t.q('modal-backdrop').click();
+  assert.equal(t.q('modal'), null, 'naciśnięcie i puszczenie na tle zamyka okno');
 });

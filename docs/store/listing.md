@@ -31,13 +31,15 @@ Jak działa:
 Prywatność:
 • rozszerzenie działa tylko na maczfit.pl i tylko odczytuje dane, nie zmienia zamówienia,
 • niczego nie wysyła poza maczfit.pl, nie zawiera analityki ani reklam,
-• w przeglądarce zapisuje wyłącznie pozycję widgetu i Twój cel białka.
+• w przeglądarce zapisuje wyłącznie pozycję widgetu, to, czy jest zwinięty, i Twój cel białka.
 
 To nieoficjalny dodatek. Nie jest powiązany z Maczfit ani przez Maczfit wspierany. Wartości pochodzą z danych, które Maczfit pokazuje w szczegółach posiłków.
 
 ## Kategoria
 
-Zdrowie i fitness (albo Narzędzia)
+„Well-being” w grupie Lifestyle (w polskiej wersji panelu nazwa może brzmieć inaczej, np. „Dobre samopoczucie”). Jeśli jej nie będzie na liście: „Tools” / „Narzędzia” w grupie Productivity.
+
+Lista kategorii w Chrome Web Store bywa zmieniana, więc wybierz z tego, co panel pokaże przy wysyłce.
 
 ## Język
 
