@@ -269,3 +269,27 @@ test('stop(): kolejne tick() nic nie robią', async () => {
   await t.controller.tick();
   assert.deepEqual(t.calls, []);
 });
+
+test('settingsChanged: przelicza pokazany dzień z nowym celem bez zapytania', async () => {
+  const t = setup();
+  await t.controller.tick();
+  const before = t.calls.length;
+  t.setSettings({ proteinGoalEnabled: true, proteinGoalGrams: 180 });
+  t.controller.settingsChanged();
+  assert.equal(t.last().goal.text, 'brakuje 24 g');
+  assert.equal(t.last().refreshing, false);
+  assert.equal(t.calls.length, before);
+  t.setSettings({ proteinGoalEnabled: false, proteinGoalGrams: 180 });
+  t.controller.settingsChanged();
+  assert.equal(t.last().goal, null);
+});
+
+test('settingsChanged: gdy nie ma pokazanego dnia, niczego nie rysuje', async () => {
+  const t = setup({ api: { getMenus: async () => { throw new MM.ApiError('502', 502); } } });
+  t.controller.settingsChanged();
+  assert.equal(t.states.length, 0);
+  await t.controller.tick();
+  const count = t.states.length;
+  t.controller.settingsChanged();
+  assert.equal(t.states.length, count, 'stan błędu zostaje');
+});

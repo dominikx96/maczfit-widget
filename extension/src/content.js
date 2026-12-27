@@ -9,14 +9,20 @@
 
     const store = MM.createStore(root.chrome.storage.local);
     const stored = await store.load();
-    const settings = stored.settings;
+    let settings = stored.settings;
 
     let controller = null;
     const widget = MM.createWidget(doc, {
       onRetry: () => controller && controller.refresh(),
       onPositionChange: (position) => store.save({ position }),
       onCollapseChange: (collapsed) => store.save({ collapsed }),
+      onSaveSettings: (next) => {
+        settings = next;
+        store.save({ settings: next });
+        if (controller) controller.settingsChanged();
+      },
     });
+    widget.setSettings(settings);
     widget.render({ kind: 'hidden' });
     widget.setCollapsed(stored.collapsed);
     widget.setPosition(stored.position);

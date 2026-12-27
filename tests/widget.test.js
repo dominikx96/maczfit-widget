@@ -269,3 +269,180 @@ test('destroy odpina nasłuchiwanie zmiany rozmiaru okna', () => {
   dom.window.dispatchEvent(new dom.window.Event('resize'));
   assert.equal(host.style.left, '700px');
 });
+
+// --- Zadanie 8: cel białka i ustawienia ---
+
+const GOAL = { grams: 180, ratio: 0.866, reached: false, text: 'brakuje 24 g' };
+
+test('cel białka: gramy na tle celu, pasek i dopisek', () => {
+  const { widget, q } = setup();
+  widget.render({ ...DATA, goal: GOAL });
+  assert.equal(q('protein-grams').textContent, '156 / 180 g');
+  assert.equal(q('goal-text').textContent, 'brakuje 24 g');
+  assert.equal(q('goal-bar').style.width, '86.6%');
+  assert.ok(!q('goal').classList.contains('is-reached'));
+  assert.equal(q('carbs-grams').textContent, '213 g');
+});
+
+test('cel osiągnięty: klasa is-reached i pełny pasek', () => {
+  const { widget, q } = setup();
+  widget.render({ ...DATA, goal: { grams: 150, ratio: 1, reached: true, text: 'cel osiągnięty, +6 g ponad cel' } });
+  assert.ok(q('goal').classList.contains('is-reached'));
+  assert.equal(q('goal-bar').style.width, '100%');
+  assert.equal(q('goal-text').textContent, 'cel osiągnięty, +6 g ponad cel');
+});
+
+test('bez celu nie ma paska, a białko to same gramy', () => {
+  const { widget, q } = setup();
+  widget.render({ ...DATA, goal: GOAL });
+  widget.render(DATA);
+  assert.equal(q('goal'), null);
+  assert.equal(q('goal-bar'), null);
+  assert.equal(q('protein-grams').textContent, '156 g');
+});
+
+function openSettings(handlers = {}, settings = { proteinGoalEnabled: true, proteinGoalGrams: 180 }) {
+  const saved = [];
+  const t = setup({ onSaveSettings: (value) => saved.push(value), ...handlers });
+  t.widget.render(DATA);
+  t.widget.setSettings(settings);
+  t.q('settings-open').click();
+  const type = (value) => {
+    t.q('goal-grams').value = value;
+    t.q('goal-grams').dispatchEvent(new t.dom.window.Event('input', { bubbles: true }));
+  };
+  const check = (value) => {
+    t.q('goal-enabled').checked = value;
+    t.q('goal-enabled').dispatchEvent(new t.dom.window.Event('change', { bubbles: true }));
+  };
+  return { ...t, saved, type, check };
+}
+
+test('modal: otwiera się z zapisanymi wartościami i polskimi podpisami', () => {
+  const { q } = openSettings();
+  assert.ok(q('modal'));
+  assert.equal(q('modal').getAttribute('role'), 'dialog');
+  assert.match(q('modal').textContent, /Ustawienia/);
+  assert.match(q('modal').textContent, /Pokazuj cel białka/);
+  assert.match(q('modal').textContent, /Cel białka \(g\)/);
+  assert.equal(q('goal-enabled').checked, true);
+  assert.equal(q('goal-grams').value, '180');
+  assert.equal(q('goal-grams').disabled, false);
+  assert.equal(q('save').textContent, 'Zapisz');
+  assert.equal(q('cancel').textContent, 'Anuluj');
+  assert.equal(q('goal-error').textContent, '');
+});
+
+test('modal: przed otwarciem i po zamknięciu nie ma go w drzewie', () => {
+  const t = setup();
+  t.widget.render(DATA);
+  assert.equal(t.q('modal'), null);
+  t.q('settings-open').click();
+  assert.ok(t.q('modal'));
+  t.q('cancel').click();
+  assert.equal(t.q('modal'), null);
+  assert.equal(t.q('modal-backdrop'), null);
+});
+
+test('modal: pole celu nieaktywne przy odznaczonym checkboxie, wartość zostaje', () => {
+  const { q, check } = openSettings();
+  check(false);
+  assert.equal(q('goal-grams').disabled, true);
+  assert.equal(q('goal-grams').value, '180');
+  check(true);
+  assert.equal(q('goal-grams').disabled, false);
+});
+
+test('modal: bez zapisanego celu pole jest puste i nieaktywne', () => {
+  const { q } = openSettings({}, { proteinGoalEnabled: false, proteinGoalGrams: null });
+  assert.equal(q('goal-enabled').checked, false);
+  assert.equal(q('goal-grams').value, '');
+  assert.equal(q('goal-grams').disabled, true);
+});
+
+test('modal: Zapisz z poprawnym celem woła onSaveSettings i zamyka', () => {
+  const { q, saved, type } = openSettings({}, { proteinGoalEnabled: false, proteinGoalGrams: null });
+  q('goal-enabled').checked = true;
+  q('goal-enabled').dispatchEvent(new (q('goal-enabled').ownerDocument.defaultView.Event)('change', { bubbles: true }));
+  type(' 180 ');
+  q('save').click();
+  assert.deepEqual(saved, [{ proteinGoalEnabled: true, proteinGoalGrams: 180 }]);
+  assert.equal(q('modal'), null);
+});
+
+test('modal: niepoprawny cel przy zaznaczonym checkboxie nie jest zapisywany', () => {
+  for (const bad of ['180,5', '', 'abc', '0', '501']) {
+    const { q, saved, type } = openSettings();
+    type(bad);
+    q('save').click();
+    assert.deepEqual(saved, [], bad);
+    assert.equal(q('goal-error').textContent, 'Wpisz liczbę całkowitą od 1 do 500', bad);
+    assert.ok(q('modal'), bad);
+    assert.equal(q('goal-grams').getAttribute('aria-invalid'), 'true', bad);
+  }
+});
+
+test('modal: poprawienie wartości czyści komunikat błędu', () => {
+  const { q, type } = openSettings();
+  type('abc');
+  q('save').click();
+  type('170');
+  assert.equal(q('goal-error').textContent, '');
+});
+
+test('modal: odznaczony checkbox z niepoprawnym polem zapisuje wyłączenie z poprzednią liczbą', () => {
+  const { q, saved, type, check } = openSettings();
+  type('abc');
+  check(false);
+  q('save').click();
+  assert.deepEqual(saved, [{ proteinGoalEnabled: false, proteinGoalGrams: 180 }]);
+});
+
+test('modal: odznaczony checkbox z poprawnym polem zapisuje nową liczbę', () => {
+  const { q, saved, type, check } = openSettings();
+  type('200');
+  check(false);
+  q('save').click();
+  assert.deepEqual(saved, [{ proteinGoalEnabled: false, proteinGoalGrams: 200 }]);
+});
+
+test('modal: Anuluj, krzyżyk, Esc i kliknięcie w tło zamykają bez zapisu', () => {
+  const closers = {
+    cancel: (t) => t.q('cancel').click(),
+    close: (t) => t.q('modal-close').click(),
+    escape: (t) => t.dom.window.dispatchEvent(new t.dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+    backdrop: (t) => t.q('modal-backdrop').click(),
+  };
+  for (const [name, close] of Object.entries(closers)) {
+    const t = openSettings();
+    t.type('250');
+    close(t);
+    assert.equal(t.q('modal'), null, name);
+    assert.deepEqual(t.saved, [], name);
+    t.q('settings-open').click();
+    assert.equal(t.q('goal-grams').value, '180', `${name}: porzucona wartość nie wraca`);
+  }
+});
+
+test('modal: kliknięcie wewnątrz okna go nie zamyka', () => {
+  const { q } = openSettings();
+  q('modal').click();
+  assert.ok(q('modal'));
+});
+
+test('modal: po zapisie ponowne otwarcie pokazuje zapisane wartości', () => {
+  const { q, type } = openSettings();
+  type('165');
+  q('save').click();
+  q('settings-open').click();
+  assert.equal(q('goal-grams').value, '165');
+  assert.equal(q('goal-enabled').checked, true);
+});
+
+test('modal: klawisze wpisywane w polu nie docierają do strony', () => {
+  const { q, dom, doc } = openSettings();
+  let pageKeys = 0;
+  doc.addEventListener('keydown', () => { pageKeys += 1; });
+  q('goal-grams').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: '1', bubbles: true, composed: true }));
+  assert.equal(pageKeys, 0);
+});

@@ -14,11 +14,13 @@
     let lastSignature = null;
     let requestId = 0;
     let shownDeliveryId = null;
+    let shownIsDay = false; // czy widget pokazuje teraz dane dnia (a nie ładowanie lub błąd)
     let stopped = false;
 
     const hide = () => {
       lastSignature = null;
       shownDeliveryId = null;
+      shownIsDay = false;
       requestId += 1; // odpowiedzi w drodze stają się nieaktualne
       widget.render({ kind: 'hidden' });
     };
@@ -27,6 +29,13 @@
       const view = core.buildDayView(day.meals, { dietKcal: day.dietKcal, settings: getSettings() });
       if (view.kind !== 'data') return { kind: 'unpublished', title: day.title };
       return { ...view, title: day.title, refreshing, stale: day.stale };
+    }
+
+    // Ustawienia się zmieniły: przelicz pokazany dzień z danych w pamięci, bez pytania API.
+    function settingsChanged() {
+      if (stopped || shownDeliveryId == null || !shownIsDay) return;
+      const day = days.get(shownDeliveryId);
+      if (day) widget.render(dayState(day, false));
     }
 
     async function getOrder(orderId, fresh) {
@@ -69,6 +78,7 @@
         if (!current()) return;
         if (!found) {
           shownDeliveryId = null;
+          shownIsDay = false;
           widget.render({ kind: 'no-delivery', title });
           return;
         }
@@ -77,7 +87,8 @@
         shownDeliveryId = delivery.deliveryId;
         const known = days.get(delivery.deliveryId);
         const knownState = known ? dayState(known, true) : null;
-        widget.render(knownState && knownState.kind === 'data' ? knownState : { kind: 'loading', title });
+        shownIsDay = Boolean(knownState && knownState.kind === 'data');
+        widget.render(shownIsDay ? knownState : { kind: 'loading', title });
 
         let menus = await api.getMenus(delivery.deliveryId);
         if (!current()) return;
@@ -96,9 +107,13 @@
           stale,
         };
         days.set(delivery.deliveryId, day);
+        shownIsDay = true;
         widget.render(dayState(day, false));
       } catch (error) {
-        if (current()) widget.render({ kind: 'error', title });
+        if (current()) {
+          shownIsDay = false;
+          widget.render({ kind: 'error', title });
+        }
       }
     }
 
@@ -141,7 +156,7 @@
       stopped = true;
     }
 
-    return { tick, refresh, stop };
+    return { tick, refresh, settingsChanged, stop };
   }
 
   MM.createController = createController;
