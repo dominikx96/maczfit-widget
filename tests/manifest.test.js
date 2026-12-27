@@ -43,3 +43,15 @@ test('źródła rozszerzenia nie wysyłają niczego poza odczytem z maczfit.pl',
   const hosts = [...withoutSvgNamespace.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1]);
   assert.deepEqual([...new Set(hosts)], ['maczfit.pl']);
 });
+
+test('manifest: ikony 16, 48 i 128 px to pliki PNG o zgodnych wymiarach', () => {
+  assert.deepEqual(Object.keys(manifest.icons || {}).sort(), ['128', '16', '48']);
+  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  for (const [size, file] of Object.entries(manifest.icons)) {
+    const png = fs.readFileSync(path.join(extensionDir, file));
+    assert.deepEqual(png.subarray(0, 8), signature, file);
+    assert.equal(png.toString('ascii', 12, 16), 'IHDR', file);
+    assert.equal(png.readUInt32BE(16), Number(size), `${file} szerokość`);
+    assert.equal(png.readUInt32BE(20), Number(size), `${file} wysokość`);
+  }
+});

@@ -4,7 +4,10 @@
   "private": true,
   "description": "Rozszerzenie przeglądarki: podsumowanie makroskładników dnia na stronie Moje diety w Maczfit",
   "scripts": {
-    "test": "node --test \"tests/*.test.js\""
+    "test": "node --test tests/*.test.js",
+    "icons": "node scripts/make-icons.js",
+    "package": "bash scripts/package.sh",
+    "inject": "node scripts/build-inject.js"
   },
   "devDependencies": {
     "jsdom": "^25"
