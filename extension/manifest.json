@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Makro dla Maczfit",
+  "version": "1.0.0",
+  "description": "Podsumowanie kalorii i makroskładników wybranego dnia na stronie Moje diety w Maczfit. Nieoficjalny dodatek, niepowiązany z Maczfit.",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://maczfit.pl/*"],
+      "js": [
+        "src/core.js",
+        "src/api.js",
+        "src/page.js",
+        "src/styles.js",
+        "src/widget.js",
+        "src/controller.js",
+        "src/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
