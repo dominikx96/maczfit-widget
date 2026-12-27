@@ -1,0 +1,239 @@
+{
+  "orderId": 1000001,
+  "dateFrom": "2026-12-29",
+  "dateTo": "2027-01-15",
+  "status": "ACTIVE",
+  "deliveries": [
+    {
+      "deliveryId": 2000004,
+      "date": "2027-01-04",
+      "hourPreference": "07:00",
+      "deleted": false,
+      "deliveryMeals": [
+        {
+          "deliveryMealId": 3000001,
+          "amount": 1,
+          "dietCaloriesMealId": 5000001,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000002,
+          "amount": 1,
+          "dietCaloriesMealId": 5000002,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000003,
+          "amount": 1,
+          "dietCaloriesMealId": 5000003,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000004,
+          "amount": 1,
+          "dietCaloriesMealId": 5000004,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000005,
+          "amount": 1,
+          "dietCaloriesMealId": 5000005,
+          "addedByUser": false,
+          "deleted": false
+        }
+      ],
+      "unselectedMeals": [],
+      "sideOrders": []
+    },
+    {
+      "deliveryId": 2000009,
+      "date": "2026-12-29",
+      "hourPreference": "07:00",
+      "deleted": true,
+      "deliveryMeals": [
+        {
+          "deliveryMealId": 3000001,
+          "amount": 1,
+          "dietCaloriesMealId": 5000001,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000002,
+          "amount": 1,
+          "dietCaloriesMealId": 5000002,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000003,
+          "amount": 1,
+          "dietCaloriesMealId": 5000003,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000004,
+          "amount": 1,
+          "dietCaloriesMealId": 5000004,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000005,
+          "amount": 1,
+          "dietCaloriesMealId": 5000005,
+          "addedByUser": false,
+          "deleted": false
+        }
+      ],
+      "unselectedMeals": [],
+      "sideOrders": []
+    },
+    {
+      "deliveryId": 2000001,
+      "date": "2026-12-29",
+      "hourPreference": "07:00",
+      "deleted": false,
+      "deliveryMeals": [
+        {
+          "deliveryMealId": 3000001,
+          "amount": 1,
+          "dietCaloriesMealId": 5000001,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000002,
+          "amount": 1,
+          "dietCaloriesMealId": 5000002,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000003,
+          "amount": 1,
+          "dietCaloriesMealId": 5000003,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000004,
+          "amount": 1,
+          "dietCaloriesMealId": 5000004,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000005,
+          "amount": 1,
+          "dietCaloriesMealId": 5000005,
+          "addedByUser": false,
+          "deleted": false
+        }
+      ],
+      "unselectedMeals": [],
+      "sideOrders": []
+    },
+    {
+      "deliveryId": 2000003,
+      "date": "2027-01-15",
+      "hourPreference": "07:00",
+      "deleted": false,
+      "deliveryMeals": [
+        {
+          "deliveryMealId": 3000001,
+          "amount": 1,
+          "dietCaloriesMealId": 5000001,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000002,
+          "amount": 1,
+          "dietCaloriesMealId": 5000002,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000003,
+          "amount": 1,
+          "dietCaloriesMealId": 5000003,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000004,
+          "amount": 1,
+          "dietCaloriesMealId": 5000004,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000005,
+          "amount": 1,
+          "dietCaloriesMealId": 5000005,
+          "addedByUser": false,
+          "deleted": false
+        }
+      ],
+      "unselectedMeals": [],
+      "sideOrders": []
+    },
+    {
+      "deliveryId": 2000002,
+      "date": "2026-12-30",
+      "hourPreference": "07:00",
+      "deleted": false,
+      "deliveryMeals": [
+        {
+          "deliveryMealId": 3000001,
+          "amount": 1,
+          "dietCaloriesMealId": 5000001,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000002,
+          "amount": 1,
+          "dietCaloriesMealId": 5000002,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000003,
+          "amount": 1,
+          "dietCaloriesMealId": 5000003,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000004,
+          "amount": 1,
+          "dietCaloriesMealId": 5000004,
+          "addedByUser": false,
+          "deleted": false
+        },
+        {
+          "deliveryMealId": 3000005,
+          "amount": 1,
+          "dietCaloriesMealId": 5000005,
+          "addedByUser": false,
+          "deleted": false
+        }
+      ],
+      "unselectedMeals": [],
+      "sideOrders": []
+    }
+  ],
+  "diet": {
+    "dietName": "Wybór menu",
+    "programName": "Wybór menu",
+    "dietOptionName": "Przykładowa",
+    "calories": 2500
+  }
+}

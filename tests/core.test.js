@@ -90,3 +90,59 @@ test('buildDayView: dane, cel, braki', () => {
   assert.equal(partial.kind, 'data');
   assert.equal(partial.note, 'Brak danych dla 2 z 5 posiłków');
 });
+
+const order = require('./fixtures/order.json');
+
+test('parseDayHeader', () => {
+  assert.deepEqual(core.parseDayHeader('Wtorek, 29grudzień'), { day: 29, month: 12 });
+  assert.deepEqual(core.parseDayHeader('  Środa,  30 Grudzień '), { day: 30, month: 12 });
+  assert.deepEqual(core.parseDayHeader('Piątek, 1 stycznia'), { day: 1, month: 1 });
+  assert.deepEqual(core.parseDayHeader('Niedziela, 14 Luty'), { day: 14, month: 2 });
+  for (const bad of ['Moje diety', 'Wtorek, 32 grudzień', 'Wtorek, 0 grudzień', 'Wtorek', 'Wtorek, 29 brumaire', '', null])
+    assert.equal(core.parseDayHeader(bad), null);
+});
+
+test('findDelivery', () => {
+  assert.deepEqual(core.findDelivery(order, { day: 29, month: 12 }), { deliveryId: 2000001, date: '2026-12-29' });
+  assert.deepEqual(core.findDelivery(order, { day: 4, month: 1 }), { deliveryId: 2000004, date: '2027-01-04' });
+  assert.equal(core.findDelivery(order, { day: 24, month: 12 }), null);
+  assert.equal(core.findDelivery({ deliveries: null }, { day: 29, month: 12 }), null);
+  assert.equal(core.findDelivery(null, { day: 29, month: 12 }), null);
+});
+
+test('findDelivery: przy kilku trafieniach bierze najwcześniejszą datę', () => {
+  const twoYears = { deliveries: [{ deliveryId: 2, date: '2027-12-29' }, { deliveryId: 1, date: '2026-12-29' }] };
+  assert.deepEqual(core.findDelivery(twoYears, { day: 29, month: 12 }), { deliveryId: 1, date: '2026-12-29' });
+});
+
+test('formatDayTitle', () => {
+  assert.equal(core.formatDayTitle('2026-12-29'), 'Wtorek, 29 grudnia');
+  assert.equal(core.formatDayTitle('2027-01-04'), 'Poniedziałek, 4 stycznia');
+});
+
+test('buildSignature: zmienia się z dniem, zamówieniem i posiłkami', () => {
+  const base = { orderId: 1000001, headerText: 'Wtorek, 29 grudzień', mealTexts: ['a', 'b'] };
+  const sig = core.buildSignature(base);
+  assert.equal(core.buildSignature({ ...base }), sig);
+  assert.notEqual(core.buildSignature({ ...base, headerText: 'Środa, 30 grudzień' }), sig);
+  assert.notEqual(core.buildSignature({ ...base, orderId: 1000002 }), sig);
+  assert.notEqual(core.buildSignature({ ...base, mealTexts: ['a', 'c'] }), sig);
+  assert.notEqual(core.buildSignature({ ...base, mealTexts: ['ab'] }), sig);
+});
+
+test('namesMatch', () => {
+  const meals = [{ menuMealName: 'Pizza z serem pleśniowym' }, { menuMealName: null }];
+  assert.equal(core.namesMatch(meals, ['KOLACJA Pizza  z serem\n pleśniowym']), true);
+  assert.equal(core.namesMatch(meals, ['KOLACJA Sałatka z indykiem']), false);
+  assert.equal(core.namesMatch(meals, []), true);
+  assert.equal(core.namesMatch(null, ['cokolwiek']), true);
+});
+
+test('clampPosition', () => {
+  const size = { width: 300, height: 200 };
+  const vp = { width: 1440, height: 900 };
+  assert.deepEqual(core.clampPosition({ x: 5000, y: 5000 }, size, vp), { x: 1132, y: 692 });
+  assert.deepEqual(core.clampPosition({ x: -50, y: -50 }, size, vp), { x: 8, y: 8 });
+  assert.deepEqual(core.clampPosition({ x: 100, y: 120 }, size, vp), { x: 100, y: 120 });
+  assert.deepEqual(core.clampPosition({ x: 100, y: 100 }, size, { width: 200, height: 100 }), { x: 8, y: 8 });
+});

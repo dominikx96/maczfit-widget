@@ -80,7 +80,79 @@
     };
   }
 
-  MM.core = Object.assign(MM.core || {}, { sumDay, macroPercents, proteinGoal, validateGoal, buildDayView });
+  const WEEKDAYS = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
+  const MONTHS_NOMINATIVE = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+  const MONTHS_GENITIVE = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+  const HEADER_PATTERN = new RegExp(`^(${WEEKDAYS.join('|')})\\s*,\\s*(\\d{1,2})\\s*(\\S+)$`, 'i');
+
+  const normalize = (text) => String(text == null ? '' : text).replace(/\s+/g, ' ').trim().toLowerCase();
+
+  // Nagłówek sidebara Maczfitu, np. "Wtorek, 29grudzień" (rok nie jest podawany).
+  function parseDayHeader(text) {
+    const match = HEADER_PATTERN.exec(String(text == null ? '' : text).replace(/\s+/g, ' ').trim());
+    if (!match) return null;
+    const day = Number(match[2]);
+    const monthName = match[3].toLowerCase();
+    let monthIndex = MONTHS_NOMINATIVE.indexOf(monthName);
+    if (monthIndex === -1) monthIndex = MONTHS_GENITIVE.indexOf(monthName);
+    if (monthIndex === -1 || day < 1 || day > 31) return null;
+    return { day, month: monthIndex + 1 };
+  }
+
+  function findDelivery(order, wanted) {
+    const deliveries = order && Array.isArray(order.deliveries) ? order.deliveries : [];
+    const matches = deliveries.filter((delivery) => {
+      if (!delivery || delivery.deleted || typeof delivery.date !== 'string') return false;
+      const [, month, day] = delivery.date.split('-').map(Number);
+      return month === wanted.month && day === wanted.day;
+    });
+    if (matches.length === 0) return null;
+    matches.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    return { deliveryId: matches[0].deliveryId, date: matches[0].date };
+  }
+
+  function formatDayTitle(isoDate) {
+    const [year, month, day] = String(isoDate).split('-').map(Number);
+    const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+    return `${WEEKDAYS[weekday]}, ${day} ${MONTHS_GENITIVE[month - 1]}`;
+  }
+
+  // Podpis tego, co widać na stronie. Zmiana podpisu oznacza, że trzeba pobrać menu na nowo.
+  function buildSignature(page) {
+    return JSON.stringify([page.orderId, page.headerText, (page.mealTexts || []).map(normalize)]);
+  }
+
+  // Czy posiłki z API to te same, które strona pokazuje w sidebarze.
+  function namesMatch(meals, mealTexts) {
+    const cards = (mealTexts || []).map(normalize);
+    if (cards.length === 0) return true;
+    return (Array.isArray(meals) ? meals : [])
+      .map((meal) => normalize(meal && meal.menuMealName))
+      .filter(Boolean)
+      .every((name) => cards.some((card) => card.includes(name)));
+  }
+
+  function clampPosition(position, size, viewport, margin = 8) {
+    const clampAxis = (value, extent, limit) => Math.max(margin, Math.min(value, limit - extent - margin));
+    return {
+      x: clampAxis(position.x, size.width, viewport.width),
+      y: clampAxis(position.y, size.height, viewport.height),
+    };
+  }
+
+  MM.core = Object.assign(MM.core || {}, {
+    sumDay,
+    macroPercents,
+    proteinGoal,
+    validateGoal,
+    buildDayView,
+    parseDayHeader,
+    findDelivery,
+    formatDayTitle,
+    buildSignature,
+    namesMatch,
+    clampPosition,
+  });
 
   if (typeof module !== 'undefined' && module.exports) module.exports = MM;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
